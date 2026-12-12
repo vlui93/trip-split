@@ -36,7 +36,7 @@ await t('each phone knows whose link it is, and changes carry that name', async 
 
 await t('delete, then Undo, brings the expense back', async () => {
   const id = await A.evaluate(() => S.expenses.find(e => e.description === 'Dim sum').id);
-  await A.evaluate(i => openEdit(i), id); await A.click('#exDelete');
+  await A.evaluate(i => openEdit(i), id); await A.click('#exDelete'); await A.click('#askYes');
   await A.click('#toastUndo'); await A.settle();
   const ex = boot().expenses.find(e => e.id === id);
   assert.equal(ex.created_by, 'Alex');
