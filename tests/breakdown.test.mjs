@@ -14,12 +14,12 @@ const t = (name, fn) => { fn(); n++; console.log('ok', name); };
 
 t('guesses from everyday descriptions', () => {
   const cases = {
-    'Dim sum for five': 'food', 'Dinner at Tim Ho Wan': 'food', 'Bubble tea': 'food', '海底捞火锅晚餐': 'food',
-    'Taxi to hotel': 'transport', 'MTR top-up': 'transport', 'Turbojet to Macau': 'transport', 'Train tickets': 'transport',
+    'Noodles for five': 'food', 'Dinner at Tim Ho Wan': 'food', 'Bubble tea': 'food', '金龙饭店晚餐': 'food',
+    'Taxi to hotel': 'transport', 'MTR top-up': 'transport', 'Train to Bangkok': 'transport', 'Train tickets': 'transport',
     'Hotel deposit': 'stay', 'Airbnb Shanghai': 'stay',
     'Disneyland tickets': 'activities', 'Peak tram': 'transport', 'Museum entry tickets': 'activities',
     'Souvenirs': 'shopping', '7-Eleven snacks': 'groceries', 'Woolworths': 'groceries',
-    'Transportfornsw Opal Sampletown': 'transport', 'Klook Travel Technology': 'activities', 'Example Air Mascot': 'transport',
+    'Example Bus Fare Sampletown': 'transport', 'Example Tours Technology': 'activities', 'Example Air Sampleville': 'transport',
     'Dumpling House Sampletown': 'food', 'Uber Eats': 'food', 'Uber trip': 'transport',
     'Rent': 'bills', 'Electricity': 'bills', 'Water': 'bills', 'Netflix': 'bills',
   };
@@ -35,9 +35,9 @@ const shares = ex => {                              // equal split in cents
 };
 const E = (aud, paid_by, participants, extra) => Object.assign({ amount_aud: aud, paid_by, split_detail: { participants } }, extra);
 const exps = [
-  E(100, 'Alex', ['Alex', 'Sam'], { category: 'food', city: 'Hong Kong' }),
-  E(60, 'Sam', ['Alex', 'Sam', 'Jo'], { category: 'transport', city: 'Macau' }),
-  E(30, 'Jo', ['Jo'], { description: 'Egg tarts', city: 'Hong Kong' }),       // no category: guessed food
+  E(100, 'Alex', ['Alex', 'Sam'], { category: 'food', city: 'Singapore' }),
+  E(60, 'Sam', ['Alex', 'Sam', 'Jo'], { category: 'transport', city: 'Bangkok' }),
+  E(30, 'Jo', ['Jo'], { description: 'Bakery run', city: 'Singapore' }),       // no category: guessed food
   E(40, 'Jo', ['Sam', 'Jo'], { description: 'Mystery', city: '' }),            // no category, no guess: other
 ];
 const asObj = r => Object.fromEntries(r.rows.map(x => [x.key, x.c]));
@@ -53,7 +53,7 @@ t('by category, one person\u2019s share', () => {
 });
 
 t('by place, by payer, and by who it was for', () => {
-  assert.deepEqual(asObj(breakdown(exps, 'place', '', shares)), { 'Hong Kong': 13000, Macau: 6000, '': 4000 });
+  assert.deepEqual(asObj(breakdown(exps, 'place', '', shares)), { 'Singapore': 13000, Bangkok: 6000, '': 4000 });
   assert.deepEqual(asObj(breakdown(exps, 'payer', '', shares)), { Alex: 10000, Sam: 6000, Jo: 7000 });
   assert.deepEqual(asObj(breakdown(exps, 'person', 'Alex', shares)), { Alex: 7000, Sam: 9000, Jo: 7000 });
 });

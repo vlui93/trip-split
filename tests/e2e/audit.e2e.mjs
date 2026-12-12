@@ -6,12 +6,12 @@ import { setup, runner } from './harness.mjs';
 const T = await setup();
 const { t, done } = runner();
 T.ok(T.api('setPeople', { people: ['Alex', 'Sam', 'Jo'] }));
-T.ok(T.api('addProject', { id: 'p_trip', name: 'Greater China', members: ['Alex', 'Sam', 'Jo'], currencies: ['AUD'] }));
+T.ok(T.api('addProject', { id: 'p_trip', name: 'Big Trip', members: ['Alex', 'Sam', 'Jo'], currencies: ['AUD'] }));
 T.ok(T.api('addProject', { id: 'p_side', name: 'Day trip', members: ['Alex', 'Sam'], currencies: ['AUD'] }));
 const ALEX = 'a'.repeat(32), SAM = 'b'.repeat(32);
 T.ok(T.api('createInvite', { token: ALEX, person: 'Alex', role: 'member', project_ids: [] }));
 T.ok(T.api('createInvite', { token: SAM, person: 'Sam', role: 'member', project_ids: [] }));
-const E = (id, pid, desc, extra) => T.ok(T.api('addExpense', Object.assign({ id, project_id: pid, date: '2026-10-17', description: desc, paid_by: 'Sam',
+const E = (id, pid, desc, extra) => T.ok(T.api('addExpense', Object.assign({ id, project_id: pid, date: '2026-07-17', description: desc, paid_by: 'Sam',
   currency: 'AUD', amount_local: 60, amount_aud: 60, split_type: 'equal', split_detail: { participants: ['Alex', 'Sam'] }, category: 'food' }, extra), SAM));
 E('e_hotel', 'p_trip', 'Hotel', { amount_local: 300, amount_aud: 300, category: 'stay', split_detail: { participants: ['Alex', 'Sam', 'Jo'] } });
 E('e_lunch', 'p_side', 'Lunch'); E('e_park', 'p_side', 'Parking', { amount_local: 20, amount_aud: 20, category: 'transport' });
@@ -26,21 +26,21 @@ await t('each phone knows whose link it is, and changes carry that name', async 
   assert.equal(await B.evaluate(() => S.whoami.person), 'Sam');
   await A.click('#addBtn');
   await A.fill('#exAmount', '90'); await A.dispatchEvent('#exAmount', 'input');
-  await A.fill('#exDesc', 'Dim sum'); await A.dispatchEvent('#exDesc', 'input');
+  await A.fill('#exDesc', 'Noodles'); await A.dispatchEvent('#exDesc', 'input');
   await A.click('#exSave'); await A.settle();
-  const ex = boot().expenses.find(e => e.description === 'Dim sum');
+  const ex = boot().expenses.find(e => e.description === 'Noodles');
   assert.deepEqual([ex.created_by, ex.updated_by, ex.category], ['Alex', 'Alex', 'food']);
-  const logged = boot().changes.find(c => /^Added "Dim sum" AUD 90\.00/.test(c.summary));
+  const logged = boot().changes.find(c => /^Added "Noodles" AUD 90\.00/.test(c.summary));
   assert.equal(logged && logged.who, 'Alex');
 });
 
 await t('delete, then Undo, brings the expense back', async () => {
-  const id = await A.evaluate(() => S.expenses.find(e => e.description === 'Dim sum').id);
+  const id = await A.evaluate(() => S.expenses.find(e => e.description === 'Noodles').id);
   await A.evaluate(i => openEdit(i), id); await A.click('#exDelete'); await A.click('#askYes');
   await A.click('#toastUndo'); await A.settle();
   const ex = boot().expenses.find(e => e.id === id);
   assert.equal(ex.created_by, 'Alex');
-  assert.ok(boot().changes.some(c => /^Restored expense "Dim sum"/.test(c.summary) && c.who === 'Alex'));
+  assert.ok(boot().changes.some(c => /^Restored expense "Noodles"/.test(c.summary) && c.who === 'Alex'));
 });
 
 await t('a deleted project is listed once and restored whole', async () => {
@@ -79,9 +79,9 @@ await t('a disputed payment stops counting', async () => {
 });
 
 await t('needs attention: lists what is wrong, and its buttons fix it', async () => {
-  T.ok(T.api('addExpense', { id: 'e_dup', project_id: 'p_trip', date: '2026-10-17', description: 'Hotel', paid_by: 'Sam', currency: 'AUD',
+  T.ok(T.api('addExpense', { id: 'e_dup', project_id: 'p_trip', date: '2026-07-17', description: 'Hotel', paid_by: 'Sam', currency: 'AUD',
     amount_local: 300, amount_aud: 300, split_type: 'equal', split_detail: { participants: ['Alex', 'Sam', 'Jo'] }, category: 'stay' }, SAM));
-  T.ok(T.api('addExpense', { id: 'e_taxi', project_id: 'p_trip', date: '2026-10-18', description: 'Taxi', paid_by: 'Sam', currency: 'AUD',
+  T.ok(T.api('addExpense', { id: 'e_taxi', project_id: 'p_trip', date: '2026-07-18', description: 'Taxi', paid_by: 'Sam', currency: 'AUD',
     amount_local: 22, amount_aud: 22, split_type: 'equal', split_detail: { participants: ['Alex', 'Sam'] }, category: '' }, SAM));
   await A.evaluate(() => sync()); await A.settle(); await A.click('nav [data-go="home"]');
   const kinds = () => A.evaluate(() => attentionList().map(x => x.kind));

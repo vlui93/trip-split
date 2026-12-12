@@ -7,7 +7,7 @@ import { setup, runner } from './harness.mjs';
 const T = await setup();
 const { t, done } = runner();
 T.ok(T.api('setPeople', { people: ['Alex', 'Sam'] }));
-T.ok(T.api('addExpense', { id: 'e1', project_id: 'p_general', date: '2026-10-17', description: 'Groceries', paid_by: 'Alex',
+T.ok(T.api('addExpense', { id: 'e1', project_id: 'p_general', date: '2026-07-17', description: 'Groceries', paid_by: 'Alex',
   currency: 'AUD', amount_local: 40, amount_aud: 40, split_type: 'equal', split_detail: { participants: ['Alex', 'Sam'] } }));
 
 const P = await T.phone({});

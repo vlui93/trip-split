@@ -9,12 +9,12 @@ const sync = (token, extra) => post(Object.assign({ token, action: 'sync' }, ext
 const ok = r => { assert.equal(r.ok, true, r.error); return r; };
 const changes = () => book.sheets.Changes.rows().slice(1).filter(r => r && r.length);
 
-ok(call(owner, 'setPeople', { people: ['Alex', 'Sam', 'Jo', 'Uncle'] }));
-ok(call(owner, 'addProject', { id: 'p_trip', name: 'Greater China', members: ['Alex', 'Sam', 'Jo', 'Uncle'], currencies: ['AUD'] }));
-const SAM = 'b'.repeat(32), UNCLE = 'c'.repeat(32);
+ok(call(owner, 'setPeople', { people: ['Alex', 'Sam', 'Jo', 'Riley'] }));
+ok(call(owner, 'addProject', { id: 'p_trip', name: 'Big Trip', members: ['Alex', 'Sam', 'Jo', 'Riley'], currencies: ['AUD'] }));
+const SAM = 'b'.repeat(32), RILEY = 'c'.repeat(32);
 ok(call(owner, 'createInvite', { token: SAM, person: 'Sam', role: 'member', project_ids: [] }));
-ok(call(owner, 'createInvite', { token: UNCLE, person: 'Uncle', project_ids: ['p_trip'] }));
-const E = (id, paid_by, people, extra) => Object.assign({ id, project_id: 'p_trip', date: '2026-10-17', description: 'Lunch ' + id, paid_by,
+ok(call(owner, 'createInvite', { token: RILEY, person: 'Riley', project_ids: ['p_trip'] }));
+const E = (id, paid_by, people, extra) => Object.assign({ id, project_id: 'p_trip', date: '2026-07-17', description: 'Lunch ' + id, paid_by,
   currency: 'AUD', amount_local: 60, amount_aud: 60, split_type: 'equal', split_detail: { participants: people }, category: 'food' }, extra);
 const job = (qid, action, payload) => ({ qid, action, payload });
 
@@ -27,7 +27,7 @@ t('a whole queue goes in one request and the fresh copy comes back with it', () 
     job('q2', 'addExpense', E('e2', 'Alex', ['Alex', 'Sam', 'Jo'])),
     job('q3', 'updateExpense', E('e1', 'Sam', ['Alex', 'Sam'], { amount_local: 75, amount_aud: 75 })),
     job('q4', 'deleteExpense', { id: 'e2' }),
-    job('q5', 'addSettlement', { id: 's1', project_id: 'p_trip', from: 'Jo', to: 'Sam', currency: 'AUD', amount_local: 20, amount_aud: 20, date: '2026-10-18' }),
+    job('q5', 'addSettlement', { id: 's1', project_id: 'p_trip', from: 'Jo', to: 'Sam', currency: 'AUD', amount_local: 20, amount_aud: 20, date: '2026-07-18' }),
   ] }));
   assert.deepEqual(r.results, ['q1', 'q2', 'q3', 'q4', 'q5'].map(qid => ({ qid, ok: true })));
   assert.deepEqual(r.expenses.map(e => [e.id, e.amount_aud, e.created_by]), [['e1', 75, 'Sam']]);
@@ -57,7 +57,7 @@ t('nothing new: the phone is told so instead of being sent everything', () => {
   const again = ok(sync(owner, { rev: full.rev }));
   assert.deepEqual(again, { ok: true, unchanged: true, rev: full.rev, apiVersion: full.apiVersion, serverDate: full.serverDate });
   assert.equal(ok(sync(SAM, { rev: full.rev })).unchanged, true, 'the revision is the Sheet\'s, whoever asks');
-  assert.equal(ok(sync(UNCLE, { rev: full.rev })).unchanged, true);
+  assert.equal(ok(sync(RILEY, { rev: full.rev })).unchanged, true);
   assert.equal(ok(sync(owner, { rev: 'stale' })).unchanged, undefined);
   assert.equal(ok(sync(owner, {})).unchanged, undefined, 'a phone with no copy always gets one');
 });
@@ -69,7 +69,7 @@ t('any change by anyone moves the revision on, including an older phone\'s singl
   assert.equal(r.unchanged, undefined);
   assert.notEqual(r.rev, rev);
   assert.ok(r.expenses.some(e => e.id === 'e4'));
-  const r2 = ok(sync(UNCLE, { rev: r.rev, jobs: [job('g1', 'addExpense', E('e5', 'Uncle', ['Uncle', 'Alex']))] }));
+  const r2 = ok(sync(RILEY, { rev: r.rev, jobs: [job('g1', 'addExpense', E('e5', 'Riley', ['Riley', 'Alex']))] }));
   assert.notEqual(r2.rev, r.rev);
   assert.equal(ok(sync(owner, { rev: r.rev })).unchanged, undefined);
   ok(call(owner, 'bootstrap', {}));
@@ -92,10 +92,10 @@ t('typing in the Sheet, a new day, or asking for live rates all send a full copy
 });
 
 t('a guest\'s batch is checked change by change, and a turned-off link gets nothing', () => {
-  const r = ok(sync(UNCLE, { jobs: [
-    job('g1', 'addExpense', E('e6', 'Uncle', ['Uncle', 'Sam'])),
+  const r = ok(sync(RILEY, { jobs: [
+    job('g1', 'addExpense', E('e6', 'Riley', ['Riley', 'Sam'])),
     job('g2', 'addExpense', E('e7', 'Alex', ['Alex', 'Sam'])),          // not one they are in
-    job('g3', 'setPeople', { people: ['Uncle'] }),
+    job('g3', 'setPeople', { people: ['Riley'] }),
     job('g4', 'deleteExpense', { id: 'e1' }),
   ] }));
   assert.deepEqual(r.results.map(x => x.ok), [true, false, false, false]);
@@ -103,10 +103,10 @@ t('a guest\'s batch is checked change by change, and a turned-off link gets noth
   assert.equal(r.expenses.some(e => e.id === 'e1'), false);
   assert.equal(r.changes, undefined);
   const all = ok(call(owner, 'bootstrap', {}));
-  assert.deepEqual(all.people, ['Alex', 'Sam', 'Jo', 'Uncle']);
+  assert.deepEqual(all.people, ['Alex', 'Sam', 'Jo', 'Riley']);
   assert.ok(all.expenses.some(e => e.id === 'e1') && !all.expenses.some(e => e.id === 'e7'));
-  ok(call(owner, 'revokeInvite', { token: UNCLE }));
-  const off = sync(UNCLE, { rev: r.rev, jobs: [job('g5', 'addExpense', E('e8', 'Uncle', ['Uncle', 'Sam']))] });
+  ok(call(owner, 'revokeInvite', { token: RILEY }));
+  const off = sync(RILEY, { rev: r.rev, jobs: [job('g5', 'addExpense', E('e8', 'Riley', ['Riley', 'Sam']))] });
   assert.equal(off.ok, false);
   assert.equal(ok(call(owner, 'bootstrap', {})).expenses.some(e => e.id === 'e8'), false);
 });

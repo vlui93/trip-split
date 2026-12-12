@@ -7,13 +7,13 @@ const call = (token, action, payload) => JSON.parse(ctx.doPost({ postData: { con
 const ok = r => { assert.equal(r.ok, true, r.error); return r; };
 const st = id => ok(call(owner, 'bootstrap', {})).settlements.find(s => s.id === id);
 
-ok(call(owner, 'setPeople', { people: ['Alex', 'Sam', 'Jo', 'Uncle'] }));
-ok(call(owner, 'addProject', { id: 'p_trip', name: 'Greater China', members: ['Alex', 'Sam', 'Jo', 'Uncle'], currencies: ['AUD'] }));
-const ALEX = 'a'.repeat(32), SAM = 'b'.repeat(32), UNCLE = 'c'.repeat(32);
+ok(call(owner, 'setPeople', { people: ['Alex', 'Sam', 'Jo', 'Riley'] }));
+ok(call(owner, 'addProject', { id: 'p_trip', name: 'Big Trip', members: ['Alex', 'Sam', 'Jo', 'Riley'], currencies: ['AUD'] }));
+const ALEX = 'a'.repeat(32), SAM = 'b'.repeat(32), RILEY = 'c'.repeat(32);
 ok(call(owner, 'createInvite', { token: ALEX, person: 'Alex', role: 'member', project_ids: [] }));
 ok(call(owner, 'createInvite', { token: SAM, person: 'Sam', role: 'member', project_ids: [] }));
-ok(call(owner, 'createInvite', { token: UNCLE, person: 'Uncle', project_ids: ['p_trip'] }));
-const S = (id, from, to, extra) => Object.assign({ id, project_id: 'p_trip', from, to, currency: 'AUD', amount_local: 40, amount_aud: 40, date: '2026-10-20' }, extra);
+ok(call(owner, 'createInvite', { token: RILEY, person: 'Riley', project_ids: ['p_trip'] }));
+const S = (id, from, to, extra) => Object.assign({ id, project_id: 'p_trip', from, to, currency: 'AUD', amount_local: 40, amount_aud: 40, date: '2026-07-20' }, extra);
 
 let n = 0;
 const t = (name, fn) => { fn(); n++; console.log('ok', name); };
@@ -48,11 +48,11 @@ t('disputing records a note, and the change log says so', () => {
 });
 
 t('a guest confirms payments to them, and only those', () => {
-  ok(call(ALEX, 'addSettlement', S('s4', 'Alex', 'Uncle')));
+  ok(call(ALEX, 'addSettlement', S('s4', 'Alex', 'Riley')));
   ok(call(ALEX, 'addSettlement', S('s5', 'Alex', 'Jo')));
-  ok(call(UNCLE, 'confirmSettlement', { id: 's4' }));
-  assert.equal(st('s4').confirmed_by, 'Uncle');
-  assert.equal(call(UNCLE, 'confirmSettlement', { id: 's5' }).ok, false);
+  ok(call(RILEY, 'confirmSettlement', { id: 's4' }));
+  assert.equal(st('s4').confirmed_by, 'Riley');
+  assert.equal(call(RILEY, 'confirmSettlement', { id: 's5' }).ok, false);
 });
 
 t('editing a settlement keeps its status; a restore brings it back as it was', () => {

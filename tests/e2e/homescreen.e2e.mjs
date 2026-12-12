@@ -8,16 +8,16 @@ import { setup, runner } from './harness.mjs';
 
 const T = await setup();
 const { t, done } = runner();
-T.ok(T.api('setPeople', { people: ['Alex', 'Sam', 'Uncle'] }));
-T.ok(T.api('addProject', { id: 'p_trip', name: 'Greater China', members: ['Alex', 'Sam', 'Uncle'], currencies: ['AUD'] }));
-const ALEX = 'a'.repeat(32), UNCLE = 'c'.repeat(32), SAM = 'b'.repeat(32);
+T.ok(T.api('setPeople', { people: ['Alex', 'Sam', 'Riley'] }));
+T.ok(T.api('addProject', { id: 'p_trip', name: 'Big Trip', members: ['Alex', 'Sam', 'Riley'], currencies: ['AUD'] }));
+const ALEX = 'a'.repeat(32), RILEY = 'c'.repeat(32), SAM = 'b'.repeat(32);
 T.ok(T.api('createInvite', { token: ALEX, person: 'Alex', role: 'member', project_ids: [] }));
-T.ok(T.api('createInvite', { token: UNCLE, person: 'Uncle', project_ids: ['p_trip'] }));
+T.ok(T.api('createInvite', { token: RILEY, person: 'Riley', project_ids: ['p_trip'] }));
 T.ok(T.api('createInvite', { token: SAM, person: 'Sam', role: 'member', project_ids: [] }));
 
 const A = await T.phone({ token: ALEX });
 const link = tok => A.evaluate(x => inviteLink(x), tok);
-const UNCLE_LINK = await link(UNCLE), SAM_LINK = await link(SAM);
+const RILEY_LINK = await link(RILEY), SAM_LINK = await link(SAM);
 
 /** What Add to Home Screen would save: the manifest's start address, and the page's own address. */
 const saved = p => p.evaluate(async () => {
@@ -28,11 +28,11 @@ const saved = p => p.evaluate(async () => {
 
 let iconAddress;
 await t('opened in the browser, the link stays in the address bar and in the manifest', async () => {
-  const G = await T.phone({ link: UNCLE_LINK });
-  assert.equal(await G.evaluate(() => S.guest.person), 'Uncle');
+  const G = await T.phone({ link: RILEY_LINK });
+  assert.equal(await G.evaluate(() => S.guest.person), 'Riley');
   const s = await saved(G);
   assert.match(s.page, /#join=/, 'the address bar keeps it');
-  assert.equal(s.start, G.local(UNCLE_LINK).replace(/^http:\/\/127\.0\.0\.1:\d+\//, s.scope), 'the icon starts at the link');
+  assert.equal(s.start, G.local(RILEY_LINK).replace(/^http:\/\/127\.0\.0\.1:\d+\//, s.scope), 'the icon starts at the link');
   assert.equal(new URL(s.page).hash, new URL(s.start).hash);
   assert.deepEqual([s.name, s.display], ['Trip Split', 'standalone']);
   assert.ok(s.icon.startsWith(s.scope), 'icons still resolve from a generated manifest');
@@ -45,7 +45,7 @@ await t('the home-screen icon opens already connected, with no prompt', async ()
   let asked = 0;
   const H = await T.phone({ link: iconAddress, standalone: true, raw: true, dialogs: d => { asked++; d.accept(); } });
   await H.waitForSelector('#s-home.on'); await H.settle();
-  assert.equal(await H.evaluate(() => S.guest.person), 'Uncle');
+  assert.equal(await H.evaluate(() => S.guest.person), 'Riley');
   assert.equal(asked, 0);
   assert.doesNotMatch(await H.evaluate(() => location.href), /join=/, 'the address is tidied inside the app');
   assert.equal(await H.evaluate(() => document.querySelector('link[rel="manifest"]').getAttribute('href')), 'manifest.webmanifest', 'nothing to carry from inside the app');
