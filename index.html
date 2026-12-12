@@ -339,6 +339,20 @@ body.nav-min .nav .fab{width:50px;height:50px}
 .toast-undo{float:right;margin-left:12px;font-weight:750;color:inherit;text-decoration:underline;text-underline-offset:3px}
 .toast{position:fixed;left:16px;right:16px;bottom:calc(var(--nav-h) + 12px);z-index:90;background:var(--text);color:var(--bg);padding:13px 15px;border-radius:26px;font-size:14px;font-weight:600;box-shadow:0 10px 30px -8px rgba(0,0,0,.5);opacity:0;visibility:hidden;transform:translateY(24px) scale(.96);transition:opacity .2s,transform .26s cubic-bezier(.2,.8,.25,1),visibility .26s}
 .toast.on{opacity:1;visibility:visible;transform:none}
+/* ---------- confirm dialog: deleting needs a second, deliberate tap ---------- */
+.ask{position:fixed;inset:0;z-index:95;display:none;place-items:center;padding:24px}
+.ask.on{display:grid}
+.ask .scrim{position:absolute;inset:0;background:rgba(6,10,24,.5);animation:fade .18s}
+.ask .box{position:relative;width:100%;max-width:320px;border-radius:26px;padding:20px 18px 16px;text-align:center;
+  animation:pop .22s var(--spring)}
+.ask h3{margin:0 0 6px;font-size:17px;font-weight:700}
+.ask .what{margin:10px 0 4px;padding:10px 12px;border-radius:14px;background:var(--surface-2);font-size:14px;text-align:left}
+.ask .what .sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+.ask p{margin:8px 0 0;font-size:13.5px;color:var(--muted);line-height:1.4}
+.ask .row2{display:flex;gap:10px;margin-top:16px}
+.ask .row2 .btn{flex:1}
+@keyframes pop{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.ask .box,.ask .scrim{animation:none}}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--faint);flex:none}
 .dot.ok{background:var(--pos)} .dot.pend{background:var(--warn)} .dot.bad{background:var(--neg)}
 .ratebox{display:flex;align-items:center;gap:8px;margin-top:10px;padding:8px 10px;border-radius:12px;
@@ -927,6 +941,18 @@ body.guest .owner-only{display:none !important}
 
 <div class="ptr" id="ptr"><div class="ring"></div></div>
 <div class="toast" id="toast"></div>
+<div class="ask" id="ask" role="alertdialog" aria-modal="true" aria-labelledby="askTitle" aria-describedby="askBody">
+  <div class="scrim" data-ask="0"></div>
+  <div class="box glass">
+    <h3 id="askTitle"></h3>
+    <div class="what" id="askWhat"></div>
+    <p id="askBody"></p>
+    <div class="row2">
+      <button class="btn" id="askNo" data-ask="0">Cancel</button>
+      <button class="btn danger" id="askYes" data-ask="1"></button>
+    </div>
+  </div>
+</div>
 <script src="shared.js"></script>
 <script>
 "use strict";
@@ -3302,9 +3328,16 @@ function commitRule(msg){
   RULE = null;
   persist(); renderAll(); closeSheet('ruleSheet'); toast(msg);
 }
-function deleteRule(){
-  const made = (RULE.kind === 'transfer' ? S.settlements : S.expenses || []).filter(x => ruleIdOf(x.id) === RULE.id).length;
-  if (!confirm(`Stop this series?\n\nNo more will be added. The ${made} already added stay — they are real money and you can delete them individually.`)) return;
+async function deleteRule(){
+  const rule = RULE;
+  const made = (rule.kind === 'transfer' ? S.settlements : S.expenses || []).filter(x => ruleIdOf(x.id) === rule.id).length;
+  const ok = await askConfirm({
+    title: 'Stop this series?',
+    what: `<div class="ellip" style="font-weight:620">${esc(ruleTitle(rule))}</div>`,
+    body: `No more will be added. The ${made} already added stay — delete them one by one if you need to.`,
+    ok: 'Stop series'
+  });
+  if (!ok || RULE !== rule) return;
   S.recurring = (S.recurring || []).filter(r => r.id !== RULE.id);
   enqueue('deleteRecurring', { id: RULE.id });
   RULE = null;
@@ -3953,9 +3986,42 @@ function saveExpense(){
   toast(repeatMsg || (isNew ? 'Added' : 'Saved'));
 }
 
-function deleteExpense(){
+/**
+ * A yes/no dialog in the app's own style, for anything that removes money from
+ * the ledger. Resolves true only on the action button; Cancel, the backdrop and
+ * Escape all mean no. Focus starts on Cancel so a stray Enter is harmless.
+ */
+let askDone = null;
+function askConfirm({ title, what = '', body = '', ok = 'Delete' }){
+  if (askDone) askDone(false);
+  $('#askTitle').textContent = title;
+  $('#askWhat').innerHTML = what; $('#askWhat').style.display = what ? '' : 'none';
+  $('#askBody').textContent = body; $('#askBody').style.display = body ? '' : 'none';
+  $('#askYes').textContent = ok;
+  $('#ask').classList.add('on');
+  $('#askNo').focus();
+  return new Promise(res => { askDone = v => { askDone = null; $('#ask').classList.remove('on'); res(v); }; });
+}
+$('#ask').addEventListener('click', e => {
+  const b = e.target.closest('[data-ask]');
+  if (b && askDone) askDone(b.dataset.ask === '1');
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && askDone){ e.preventDefault(); askDone(false); } });
+
+async function deleteExpense(){
   if (!F.id) return;
   const ex = S.expenses.find(e => String(e.id) === String(F.id));
+  if (ex){
+    const amt = ex.currency && ex.currency !== BASE
+      ? `${fmtCur(ex.amount_local, ex.currency)} · ${fmtAud(ex.amount_aud)}` : fmtAud(ex.amount_aud);
+    const ok = await askConfirm({
+      title: 'Delete this expense?',
+      what: `<div class="ellip" style="font-weight:620">${esc(ex.description || 'Expense')}</div>
+             <div class="sub">${esc(ex.date)} · paid by ${esc(ex.paid_by)} · <span class="mono">${esc(amt)}</span></div>`,
+      body: 'Balances change for everyone.'
+    });
+    if (!ok || !F || String(F.id) !== String(ex.id)) return;
+  }
   S.expenses = S.expenses.filter(e => String(e.id) !== String(F.id));
   enqueue('deleteExpense', { id:F.id });
   persist(); renderAll(); closeSheet('exSheet');
@@ -4173,8 +4239,18 @@ function savePay(){
   toast('Settlement logged');
 }
 
-function unsettle(id){
+async function unsettle(id){
   const st = (S.settlements||[]).find(s => String(s.id) === String(id));
+  if (st){
+    const ok = await askConfirm({
+      title: 'Remove this settlement?',
+      what: `<div style="font-weight:620">${esc(st.from)} → ${esc(st.to)} · <span class="mono">${esc(st.currency && st.currency !== BASE ? fmtCur(st.amount_local, st.currency) : fmtAud(st.amount_aud))}</span></div>
+             <div class="sub">${esc(st.date)}${st.note ? ' · ' + esc(st.note) : ''}</div>`,
+      body: 'What it paid off goes back into the balances.',
+      ok: 'Remove'
+    });
+    if (!ok) return;
+  }
   S.settlements = (S.settlements||[]).filter(s => String(s.id) !== String(id));
   enqueue('deleteSettlement', { id });
   persist(); renderAll(); renderSettle();
