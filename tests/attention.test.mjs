@@ -6,10 +6,10 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const src = html.slice(html.indexOf('/* attn:start'), html.indexOf('/* attn:end */'));
 const { needsAttention } = new Function(src + '; return { needsAttention };')();
 
-const E = (id, extra) => Object.assign({ id, date: '2026-10-17', description: 'Dim sum', paid_by: 'Sam', currency: 'HKD', amount_local: 600,
+const E = (id, extra) => Object.assign({ id, date: '2026-07-17', description: 'Noodles', paid_by: 'Sam', currency: 'SGD', amount_local: 600,
   amount_aud: 120, split_type: 'equal', split_detail: { participants: ['Alex', 'Sam'] }, category: 'food' }, extra);
 const base = { expenses: [], settlements: [], people: ['Alex', 'Sam', 'Jo'], me: 'Alex', ownLink: true, queueErrors: 0, importLeft: 0,
-  today: '2026-11-09', dismissed: {}, catOf: c => ['food', 'stay', 'other'].includes(c) ? {} : null };
+  today: '2026-08-09', dismissed: {}, catOf: c => ['food', 'stay', 'other'].includes(c) ? {} : null };
 const run = over => needsAttention(Object.assign({}, base, over));
 const kinds = list => list.map(i => i.kind);
 
@@ -22,11 +22,11 @@ t('nothing wrong, nothing listed', () => {
 
 t('payments: to confirm, disputed, and long-waiting ones', () => {
   const list = run({ settlements: [
-    { id: 's1', from: 'Sam', to: 'Alex', amount_aud: 40, date: '2026-11-08', status: 'pending' },
-    { id: 's2', from: 'Alex', to: 'Jo', amount_aud: 25, date: '2026-11-08', status: 'disputed', dispute_note: 'Nothing yet' },
-    { id: 's3', from: 'Alex', to: 'Sam', amount_aud: 10, date: '2026-10-30', status: 'pending' },
-    { id: 's4', from: 'Alex', to: 'Sam', amount_aud: 10, date: '2026-11-07', status: 'pending' },      // only two days
-    { id: 's5', from: 'Jo', to: 'Sam', amount_aud: 10, date: '2026-10-01', status: 'pending' },        // not mine
+    { id: 's1', from: 'Sam', to: 'Alex', amount_aud: 40, date: '2026-08-08', status: 'pending' },
+    { id: 's2', from: 'Alex', to: 'Jo', amount_aud: 25, date: '2026-08-08', status: 'disputed', dispute_note: 'Nothing yet' },
+    { id: 's3', from: 'Alex', to: 'Sam', amount_aud: 10, date: '2026-07-30', status: 'pending' },
+    { id: 's4', from: 'Alex', to: 'Sam', amount_aud: 10, date: '2026-08-07', status: 'pending' },      // only two days
+    { id: 's5', from: 'Jo', to: 'Sam', amount_aud: 10, date: '2026-07-01', status: 'pending' },        // not mine
   ] });
   assert.deepEqual(kinds(list), ['confirm', 'disputed', 'stale']);
   assert.equal(list[0].title, "Confirm Sam's payment of A$40.00");
@@ -35,14 +35,14 @@ t('payments: to confirm, disputed, and long-waiting ones', () => {
 
 t('on the shared main link, payments to confirm point to making your own link instead', () => {
   const list = run({ ownLink: false, settlements: [
-    { id: 's1', from: 'Sam', to: 'Alex', amount_aud: 40, date: '2026-11-08', status: 'pending' },
-    { id: 's2', from: 'Jo', to: 'Alex', amount_aud: 15, date: '2026-11-08', status: 'pending' }] });
+    { id: 's1', from: 'Sam', to: 'Alex', amount_aud: 40, date: '2026-08-08', status: 'pending' },
+    { id: 's2', from: 'Jo', to: 'Alex', amount_aud: 15, date: '2026-08-08', status: 'pending' }] });
   assert.deepEqual(kinds(list), ['needlink']);
   assert.equal(list[0].title, '2 payments to you waiting to be confirmed');
 });
 
 t('likely duplicates: same payer, amount and currency within a day', () => {
-  const list = run({ expenses: [E('a'), E('b', { date: '2026-10-18' }), E('c', { date: '2026-10-25' }), E('d', { paid_by: 'Jo' })] });
+  const list = run({ expenses: [E('a'), E('b', { date: '2026-07-18' }), E('c', { date: '2026-07-25' }), E('d', { paid_by: 'Jo' })] });
   assert.deepEqual(list.filter(i => i.kind === 'dup').map(i => i.ids), [['a', 'b']]);
 });
 
@@ -50,7 +50,7 @@ t('missing rate, someone no longer in the project, no category', () => {
   const list = run({ expenses: [E('x', { amount_aud: 0 }), E('y', { amount_local: 1, split_detail: { participants: ['Alex', 'Mum'] } }),
                                 E('z', { amount_local: 2, category: '' })] });
   assert.deepEqual(kinds(list), ['norate', 'gone', 'nocat']);
-  assert.equal(list[1].title, 'Dim sum includes Mum');
+  assert.equal(list[1].title, 'Noodles includes Mum');
 });
 
 t('sync errors and an unfinished import come near the top', () => {

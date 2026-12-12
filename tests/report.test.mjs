@@ -18,19 +18,19 @@ const api = (action, payload) => JSON.parse(ctx.doPost({ postData: { contents: J
 const ok = r => { assert.equal(r.ok, true, r.error); return r; };
 
 ok(api('setPeople', { people: ['Alex', 'Sam', 'Jo', 'Mum'] }));
-ok(api('addProject', { id: 'p_china', name: 'Greater China', members: ['Alex', 'Sam', 'Jo'], currencies: ['HKD', 'AUD'] }));
+ok(api('addProject', { id: 'p_away', name: 'Big Trip', members: ['Alex', 'Sam', 'Jo'], currencies: ['SGD', 'AUD'] }));
 const home = ok(api('bootstrap', {})).projects.find(p => p.id === 'p_general');
 ok(api('updateProject', Object.assign({}, home, { name: 'Household', members: ['Alex', 'Mum'] })));
 const X = (id, project_id, date, paid_by, aud, split_type, extra) => ok(api('addExpense', Object.assign({
-  id, project_id, date, paid_by, currency: 'HKD', amount_local: Math.round(aud * 512.34) / 100, amount_aud: aud,
-  description: id, city: 'Hong Kong', split_type, split_detail: {} }, extra)));
-X('e1', 'p_china', '2026-10-17', 'Alex', 100, 'equal', { split_detail: { participants: ['Alex', 'Sam', 'Jo'] }, category: 'food' });
-X('e2', 'p_china', '2026-10-18', 'Sam', 33.33, 'equal', { split_detail: {} , category: 'transport' });          // no participants: everyone in the project
-X('e3', 'p_china', '2026-10-24', 'Jo', 90, 'exact', { split_detail: { shares: { Alex: 100, Jo: 200 } } });
-X('e4', 'p_china', '2026-11-01', 'Alex', 47.5, 'percent', { split_detail: { shares: { Alex: 30, Sam: 70 } }, category: 'stay' });
-X('e5', 'p_china', '2026-10-30', 'Sam', 61.11, 'itemized', { items: { items: [{ name: 'a', amount: 80, people: ['Alex'] },
+  id, project_id, date, paid_by, currency: 'SGD', amount_local: Math.round(aud * 512.34) / 100, amount_aud: aud,
+  description: id, city: 'Singapore', split_type, split_detail: {} }, extra)));
+X('e1', 'p_away', '2026-07-17', 'Alex', 100, 'equal', { split_detail: { participants: ['Alex', 'Sam', 'Jo'] }, category: 'food' });
+X('e2', 'p_away', '2026-07-18', 'Sam', 33.33, 'equal', { split_detail: {} , category: 'transport' });          // no participants: everyone in the project
+X('e3', 'p_away', '2026-07-24', 'Jo', 90, 'exact', { split_detail: { shares: { Alex: 100, Jo: 200 } } });
+X('e4', 'p_away', '2026-08-01', 'Alex', 47.5, 'percent', { split_detail: { shares: { Alex: 30, Sam: 70 } }, category: 'stay' });
+X('e5', 'p_away', '2026-07-30', 'Sam', 61.11, 'itemized', { items: { items: [{ name: 'a', amount: 80, people: ['Alex'] },
   { name: 'b', amount: 120, people: ['Sam', 'Jo'] }], extra: 30 }, category: 'food' });
-ok(api('addExpense', { id: 'e6', project_id: 'p_general', date: '2026-10-05', paid_by: 'Mum', currency: 'AUD', amount_local: 2000,
+ok(api('addExpense', { id: 'e6', project_id: 'p_general', date: '2026-07-05', paid_by: 'Mum', currency: 'AUD', amount_local: 2000,
   amount_aud: 2000, description: 'Rent', split_type: 'equal', split_detail: { participants: ['Alex', 'Mum'] }, category: 'bills' }));
 
 let n = 0;
@@ -42,7 +42,7 @@ const report = () => {
 
 t('the rebuild runs without error and is wired to the next sync', () => {
   assert.equal(ctx.rebuildReport(), 6);
-  ok(api('addExpense', { id: 'e7', project_id: 'p_general', date: '2026-10-06', paid_by: 'Alex', currency: 'AUD', amount_local: 80,
+  ok(api('addExpense', { id: 'e7', project_id: 'p_general', date: '2026-07-06', paid_by: 'Alex', currency: 'AUD', amount_local: 80,
     amount_aud: 80, description: 'Power', split_type: 'equal', split_detail: { participants: ['Alex', 'Mum'] } }));
   assert.equal(report().rows.length, 6, 'not rebuilt until a sync');
   ok(api('bootstrap', {}));
@@ -67,7 +67,7 @@ t('Report shares match the app to the cent, on every split type', () => {
   const exps = ok(api('bootstrap', {})).expenses;
   rows.forEach(r => {
     const ex = exps.find(e => e.id === r[17]);
-    const members = ex.project_id === 'p_china' ? ['Alex', 'Sam', 'Jo'] : ['Alex', 'Mum'];
+    const members = ex.project_id === 'p_away' ? ['Alex', 'Sam', 'Jo'] : ['Alex', 'Mum'];
     const app = appShares(members)(ex);
     people.forEach((p, i) => assert.equal(Math.round(r[12 + i] * 100), app[p] || 0, `${ex.id} ${p}`));
     assert.equal(Math.round(r[16] * 100), Math.round(ex.amount_aud * 100), `${ex.id} shares add up`);
@@ -76,9 +76,9 @@ t('Report shares match the app to the cent, on every split type', () => {
 
 t('Summary keeps the picker cells across rebuilds', () => {
   const sm = book.sheets.Summary;
-  sm.getRange(3, 2).setValue('Greater China');
+  sm.getRange(3, 2).setValue('Big Trip');
   ctx.rebuildReport();
-  assert.equal(sm.getRange(3, 2).getValue(), 'Greater China');
+  assert.equal(sm.getRange(3, 2).getValue(), 'Big Trip');
   sm.getRange(3, 2).setValue('All');
 });
 

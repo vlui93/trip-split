@@ -12,13 +12,13 @@ const ok = r => { assert.equal(r.ok, true, r.error); return r; };
 const refused = (r, re) => { assert.equal(r.ok, false, 'expected a refusal'); if (re) assert.match(r.error, re); return r; };
 const lastChange = () => book.sheets.Changes.rows().slice(1).filter(r => r && r.length).pop();
 
-ok(call(owner, 'setPeople', { people: ['Alex', 'Sam', 'Jo', 'Uncle'] }));
-ok(call(owner, 'addProject', { id: 'p_trip', name: 'Greater China', members: ['Alex', 'Sam', 'Jo', 'Uncle'], currencies: ['AUD'] }));
-const ALEX = 'a'.repeat(32), SAM = 'b'.repeat(32), UNCLE = 'c'.repeat(32);
+ok(call(owner, 'setPeople', { people: ['Alex', 'Sam', 'Jo', 'Riley'] }));
+ok(call(owner, 'addProject', { id: 'p_trip', name: 'Big Trip', members: ['Alex', 'Sam', 'Jo', 'Riley'], currencies: ['AUD'] }));
+const ALEX = 'a'.repeat(32), SAM = 'b'.repeat(32), RILEY = 'c'.repeat(32);
 ok(call(owner, 'createInvite', { token: ALEX, person: 'Alex', role: 'member', project_ids: [] }));
-ok(call(owner, 'createInvite', { token: UNCLE, person: 'Uncle', project_ids: ['p_trip'] }));
-const E = id => ({ id, project_id: 'p_trip', date: '2026-10-17', description: 'Lunch ' + id, paid_by: 'Alex', currency: 'AUD',
-  amount_local: 60, amount_aud: 60, split_type: 'equal', split_detail: { participants: ['Alex', 'Uncle'] } });
+ok(call(owner, 'createInvite', { token: RILEY, person: 'Riley', project_ids: ['p_trip'] }));
+const E = id => ({ id, project_id: 'p_trip', date: '2026-07-17', description: 'Lunch ' + id, paid_by: 'Alex', currency: 'AUD',
+  amount_local: 60, amount_aud: 60, split_type: 'equal', split_detail: { participants: ['Alex', 'Riley'] } });
 
 let n = 0;
 const t = (name, fn) => { fn(); n++; console.log('ok', name); };
@@ -26,12 +26,12 @@ const t = (name, fn) => { fn(); n++; console.log('ok', name); };
 t('the main link works until it is retired, and says so', () => {
   assert.equal(ok(call(owner, 'bootstrap', {})).mainLink, 'on');
   assert.equal(ok(call(ALEX, 'bootstrap', {})).mainLink, 'on');
-  assert.equal(ok(call(UNCLE, 'bootstrap', {})).mainLink, undefined, 'not a guest\'s business');
+  assert.equal(ok(call(RILEY, 'bootstrap', {})).mainLink, undefined, 'not a guest\'s business');
 });
 
 t('only a personal full-access link can retire it', () => {
   refused(call(owner, 'retireMainLink', {}), /your own link/);
-  refused(call(UNCLE, 'retireMainLink', {}), /organiser/);
+  refused(call(RILEY, 'retireMainLink', {}), /organiser/);
   assert.equal(ok(call(owner, 'bootstrap', {})).mainLink, 'on');
 });
 
@@ -44,7 +44,7 @@ t('retired: the main link is refused everywhere, personal and guest links carry 
   refused(post({ token: owner, action: 'sync', jobs: [{ qid: 'q', action: 'addExpense', payload: E('e1') }] }), /retired/);
   refused(call(owner, 'restoreMainLink', {}), /retired/);
   ok(call(ALEX, 'addExpense', E('e2')));
-  ok(call(UNCLE, 'addExpense', Object.assign(E('e3'), { paid_by: 'Uncle' })));
+  ok(call(RILEY, 'addExpense', Object.assign(E('e3'), { paid_by: 'Riley' })));
   const b = ok(call(ALEX, 'bootstrap', {}));
   assert.equal(b.mainLink, 'off');
   assert.deepEqual(b.expenses.map(e => e.id).sort(), ['e2', 'e3'], 'nothing from the main link got in');
@@ -57,7 +57,7 @@ t('the last full-access link cannot be turned off while the main link is retired
   ok(call(SAM, 'revokeInvite', { token: ALEX }));
   refused(call(ALEX, 'bootstrap', {}), /turned off/);
   refused(call(SAM, 'revokeInvite', { token: SAM }), /last full-access link/);
-  ok(call(SAM, 'revokeInvite', { token: UNCLE }));                 // a guest link is not the way in
+  ok(call(SAM, 'revokeInvite', { token: RILEY }));                 // a guest link is not the way in
 });
 
 t('it can be brought back from a personal link, or from the script editor', () => {
@@ -88,7 +88,7 @@ t('the app and the script read categories and shares from the one file', () => {
     assert.ok(!dup.test(html) && !dup.test(readFileSync(new URL('../Code.gs', import.meta.url), 'utf8')), 'no second copy: ' + dup);
   assert.deepEqual(Array.from(ctx.CATEGORIES), ['food', 'transport', 'stay', 'activities', 'shopping', 'groceries', 'bills', 'other']);
   assert.equal(JSON.stringify(ctx.sharesFor({ amount_aud: 100, split_type: 'equal', split_detail: {} }, ['A', 'B', 'C'])), '{"A":3334,"B":3333,"C":3333}');
-  assert.equal(ctx.expenseRate({ currency: 'HKD', amount_local: 512.34, amount_aud: 100 }), 5.1234);
+  assert.equal(ctx.expenseRate({ currency: 'SGD', amount_local: 512.34, amount_aud: 100 }), 5.1234);
 });
 
 console.log(`\n${n} passed`);

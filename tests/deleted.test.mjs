@@ -8,14 +8,14 @@ const ok = r => { assert.equal(r.ok, true, r.error); return r; };
 const boot = () => ok(call(owner, 'bootstrap', {}));
 const deletedTab = () => book.sheets.Deleted.rows().slice(1).filter(r => r && r.length);
 
-ok(call(owner, 'setPeople', { people: ['Alex', 'Sam', 'Jo', 'Uncle'] }));
-ok(call(owner, 'addProject', { id: 'p_trip', name: 'Greater China', members: ['Alex', 'Sam', 'Jo', 'Uncle'], currencies: ['HKD', 'AUD'] }));
+ok(call(owner, 'setPeople', { people: ['Alex', 'Sam', 'Jo', 'Riley'] }));
+ok(call(owner, 'addProject', { id: 'p_trip', name: 'Big Trip', members: ['Alex', 'Sam', 'Jo', 'Riley'], currencies: ['SGD', 'AUD'] }));
 ok(call(owner, 'addProject', { id: 'p_side', name: 'Day trip', members: ['Alex', 'Sam'], currencies: ['AUD'] }));
-const SAM = 'b'.repeat(32), UNCLE = 'c'.repeat(32);
+const SAM = 'b'.repeat(32), RILEY = 'c'.repeat(32);
 ok(call(owner, 'createInvite', { token: SAM, person: 'Sam', role: 'member', project_ids: [] }));
-ok(call(owner, 'createInvite', { token: UNCLE, person: 'Uncle', project_ids: ['p_trip'] }));
-const E = (id, project_id, paid_by, extra) => Object.assign({ id, project_id, date: '2026-10-17', description: 'Dim sum ' + id, paid_by,
-  currency: 'HKD', amount_local: 600, amount_aud: 120, split_type: 'equal', split_detail: { participants: ['Alex', 'Sam'] }, category: 'food' }, extra);
+ok(call(owner, 'createInvite', { token: RILEY, person: 'Riley', project_ids: ['p_trip'] }));
+const E = (id, project_id, paid_by, extra) => Object.assign({ id, project_id, date: '2026-07-17', description: 'Noodles ' + id, paid_by,
+  currency: 'SGD', amount_local: 600, amount_aud: 120, split_type: 'equal', split_detail: { participants: ['Alex', 'Sam'] }, category: 'food' }, extra);
 
 let n = 0;
 const t = (name, fn) => { fn(); n++; console.log('ok', name); };
@@ -26,29 +26,29 @@ t('a deleted expense is kept whole, with who and when', () => {
   assert.equal(boot().expenses.some(e => e.id === 'e1'), false);
   const [row] = deletedTab();
   assert.deepEqual([row[1], row[2], row[3], row[4]], ['Main link', 'expense', 'e1', 'p_trip']);
-  assert.equal(row[5], 'Expense "Dim sum e1" HKD 600.00, paid by Sam, 2026-10-17');
+  assert.equal(row[5], 'Expense "Noodles e1" SGD 600.00, paid by Sam, 2026-07-17');
   const item = JSON.parse(row[6]);
-  assert.equal(item.date, '2026-10-17'); assert.equal(item.created_by, 'Sam');
+  assert.equal(item.date, '2026-07-17'); assert.equal(item.created_by, 'Sam');
   assert.equal(boot().deleted[0].summary, row[5]);
 });
 
 t('restoring brings it back as it was, credited to whoever first added it', () => {
   ok(call(owner, 'restoreDeleted', { type: 'expense', id: 'e1' }));
   const ex = boot().expenses.find(e => e.id === 'e1');
-  assert.deepEqual([ex.amount_local, ex.category, ex.created_by, ex.date], [600, 'food', 'Sam', '2026-10-17']);
+  assert.deepEqual([ex.amount_local, ex.category, ex.created_by, ex.date], [600, 'food', 'Sam', '2026-07-17']);
   assert.deepEqual(ex.split_detail.participants, ['Alex', 'Sam']);
   const row = deletedTab()[0];
   assert.equal(row[9], 'Main link', 'the row stays, stamped with who restored it');
   assert.equal(boot().deleted.length, 0, 'restored items leave the app list');
   const log = book.sheets.Changes.rows().slice(1).filter(r => r && r.length).pop();
-  assert.equal(log[5], 'Restored expense "Dim sum e1" HKD 600.00, paid by Sam, 2026-10-17');
+  assert.equal(log[5], 'Restored expense "Noodles e1" SGD 600.00, paid by Sam, 2026-07-17');
   ok(call(owner, 'restoreDeleted', { type: 'expense', id: 'e1' }));     // a retry is fine
 });
 
 t('settlements are kept and restored too', () => {
-  ok(call(owner, 'addSettlement', { id: 's1', project_id: 'p_trip', from: 'Jo', to: 'Sam', currency: 'AUD', amount_local: 40, amount_aud: 40, date: '2026-10-20' }));
+  ok(call(owner, 'addSettlement', { id: 's1', project_id: 'p_trip', from: 'Jo', to: 'Sam', currency: 'AUD', amount_local: 40, amount_aud: 40, date: '2026-07-20' }));
   ok(call(SAM, 'deleteSettlement', { id: 's1' }));
-  assert.equal(boot().deleted[0].summary, 'Settlement Jo → Sam AUD 40.00, 2026-10-20');
+  assert.equal(boot().deleted[0].summary, 'Settlement Jo → Sam AUD 40.00, 2026-07-20');
   assert.equal(boot().deleted[0].deleted_by, 'Sam');
   ok(call(SAM, 'restoreDeleted', { type: 'settlement', id: 's1' }));
   assert.equal(boot().settlements.find(s => s.id === 's1').amount_aud, 40);
@@ -57,7 +57,7 @@ t('settlements are kept and restored too', () => {
 t('deleting a project keeps everything in it as one batch, restored together', () => {
   ok(call(owner, 'addExpense', E('e2', 'p_side', 'Alex')));
   ok(call(owner, 'addExpense', E('e3', 'p_side', 'Sam')));
-  ok(call(owner, 'addSettlement', { id: 's2', project_id: 'p_side', from: 'Sam', to: 'Alex', amount_aud: 10, date: '2026-10-21' }));
+  ok(call(owner, 'addSettlement', { id: 's2', project_id: 'p_side', from: 'Sam', to: 'Alex', amount_aud: 10, date: '2026-07-21' }));
   ok(call(owner, 'addRecurring', { id: 'r1', project_id: 'p_side', kind: 'expense', frequency: 'monthly', start_date: '2030-01-01',
     template: { description: 'Parking', paid_by: 'Alex', currency: 'AUD', amount_local: 20, split_type: 'equal', split_detail: {} } }));
   ok(call(owner, 'deleteProject', { id: 'p_side' }));
@@ -78,12 +78,12 @@ t('deleting a project keeps everything in it as one batch, restored together', (
 });
 
 t('a guest’s delete is kept too, but only full access can see or restore', () => {
-  ok(call(UNCLE, 'addExpense', E('e4', 'p_trip', 'Uncle', { split_detail: { participants: ['Uncle', 'Alex'] } })));
-  ok(call(UNCLE, 'deleteExpense', { id: 'e4' }));
-  assert.equal(boot().deleted[0].deleted_by, 'Uncle (guest)');
-  const g = ok(call(UNCLE, 'bootstrap', {}));
+  ok(call(RILEY, 'addExpense', E('e4', 'p_trip', 'Riley', { split_detail: { participants: ['Riley', 'Alex'] } })));
+  ok(call(RILEY, 'deleteExpense', { id: 'e4' }));
+  assert.equal(boot().deleted[0].deleted_by, 'Riley (guest)');
+  const g = ok(call(RILEY, 'bootstrap', {}));
   assert.equal(g.deleted, undefined);
-  assert.match(call(UNCLE, 'restoreDeleted', { type: 'expense', id: 'e4' }).error, /organiser/);
+  assert.match(call(RILEY, 'restoreDeleted', { type: 'expense', id: 'e4' }).error, /organiser/);
 });
 
 console.log(`\n${n} passed`);

@@ -8,7 +8,7 @@ const src = html.slice(html.indexOf('/* ocr-parse:start'), html.indexOf('/* ocr-
 const { parseReceiptText, lineAmount } =
   new Function(src + '; return { parseReceiptText, lineAmount };')();
 
-const ctx = { people: ['Alex', 'Sam', 'Jo'], currency: 'HKD', city: 'Hong Kong', defaultPayer: 'Alex' };
+const ctx = { people: ['Alex', 'Sam', 'Jo'], currency: 'SGD', city: 'Singapore', defaultPayer: 'Alex' };
 let n = 0;
 const t = (name, fn) => { fn(); n++; console.log('ok', name); };
 
@@ -16,7 +16,7 @@ t('amount formats', () => {
   assert.equal(lineAmount('Beer 38.00').value, 38);
   assert.equal(lineAmount('Beer 38. 00').value, 38);
   assert.equal(lineAmount('Beer 38,00').value, 38);
-  assert.equal(lineAmount('Total HK$1,234.50').value, 1234.5);
+  assert.equal(lineAmount('Total S$1,234.50').value, 1234.5);
   assert.equal(lineAmount('Coke $12 T').value, 12);
   assert.equal(lineAmount('Discount -20.00').value, -20);
   assert.equal(lineAmount('Beer38.00').label, 'Beer');
@@ -24,15 +24,15 @@ t('amount formats', () => {
   assert.equal(lineAmount('Thank you'), null);
 });
 
-t('HK cha chaan teng with 10% service', () => {
+t('restaurant receipt with 10% service', () => {
   const d = parseReceiptText(`
-    翠 華 餐 廳
-    Tsui Wah Restaurant
-    Date: 18/10/2026 Time 19:42
+    金 龍 餐 廳
+    Golden Dragon Restaurant
+    Date: 18/07/2026 Time 19:42
     Table 12   Pax 3
     1 x 奶茶          32.00
-    2 x Fish Ball Noodle   96.00
-    Pineapple Bun     28.00
+    2 x Fried Noodles   96.00
+    Spring Rolls     28.00
     Sub-Total        156.00
     10% Service Charge  15.60
     Total           171.60
@@ -42,16 +42,16 @@ t('HK cha chaan teng with 10% service', () => {
   assert.equal(d.amount_local, 171.6);
   assert.equal(d.extra, 15.6);
   assert.deepEqual(d.items.map(i => [i.name, i.amount]),
-    [['奶茶', 32], ['Fish Ball Noodle', 96], ['Pineapple Bun', 28]]);
+    [['奶茶', 32], ['Fried Noodles', 96], ['Spring Rolls', 28]]);
   assert.deepEqual(d.items[0].people, ctx.people);
-  assert.equal(d.date, '2026-10-18');
-  assert.equal(d.description, '翠華餐廳');
+  assert.equal(d.date, '2026-07-18');
+  assert.equal(d.description, '金龍餐廳');
 });
 
-t('mainland receipt, full-width digits, 合计 / 实付', () => {
+t('simplified Chinese receipt, full-width digits, 合计 / 实付', () => {
   const d = parseReceiptText(`
-    海底捞火锅
-    2026年10月25日
+    金龙饭店
+    2026年7月25日
     肥牛 ２ 份   ９６．００
     虾滑        48.00
     酸梅汤       12.00
@@ -63,7 +63,7 @@ t('mainland receipt, full-width digits, 合计 / 实付', () => {
   assert.equal(d.split_type, 'itemized');
   assert.equal(d.extra, -16);
   assert.equal(d.items.length, 3);
-  assert.equal(d.date, '2026-10-25');
+  assert.equal(d.date, '2026-07-25');
   assert.equal(d.currency, 'CNY');
 });
 
@@ -80,7 +80,7 @@ t('misread item falls back to equal with a note', () => {
 });
 
 t('no total line adds up the items', () => {
-  const d = parseReceiptText('Egg tart 12.00\nMilk tea 18.00', ctx);
+  const d = parseReceiptText('Apple tart 12.00\nMilk tea 18.00', ctx);
   assert.equal(d.amount_local, 30);
   assert.equal(d.split_type, 'itemized');
   assert.match(d.note, /No total line/);

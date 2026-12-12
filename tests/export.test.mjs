@@ -15,7 +15,7 @@ const t = (name, fn) => { fn(); n++; console.log('ok', name); };
 t('column letters and dates', () => {
   assert.deepEqual([0, 25, 26, 27, 701, 702].map(xlCol), ['A', 'Z', 'AA', 'AB', 'ZZ', 'AAA']);
   assert.equal(xlDate('1900-03-01'), 61);
-  assert.equal(xlDate('2026-10-16'), 46311);
+  assert.equal(xlDate('2026-07-16'), 46219);
   assert.equal(xlDate('nope'), null);
 });
 
@@ -25,22 +25,22 @@ const shares = ex => {
   const out = {}; who.forEach((p, i) => out[p] = Math.floor(total / who.length) + (i < total % who.length ? 1 : 0));
   return out;
 };
-const E = (id, date, city, cat, desc, paid, hkd, who) => ({ id, date, city, category: cat, description: desc, paid_by: paid,
-  currency: 'HKD', amount_local: hkd, amount_aud: Math.round(hkd / 5.1234 * 100) / 100, split_type: 'equal',
+const E = (id, date, city, cat, desc, paid, local, who) => ({ id, date, city, category: cat, description: desc, paid_by: paid,
+  currency: 'SGD', amount_local: local, amount_aud: Math.round(local / 5.1234 * 100) / 100, split_type: 'equal',
   split_detail: { participants: who || people } });
 export const SAMPLE = {
-  title: 'Trip Split — Greater China', filterNote: 'All expenses · 16 Oct – 1 Nov 2026', exportedOn: '2026-11-08', people,
+  title: 'Trip Split — Big Trip', filterNote: 'All expenses · 16 Jul – 1 Aug 2026', exportedOn: '2026-08-08', people,
   expenses: [
-    E('e1', '2026-10-17', 'Hong Kong', 'food', 'Dim sum <for> "five" & co', 'Alex', 600),
-    E('e2', '2026-10-17', 'Hong Kong', 'stay', 'Hotel', 'Sam', 4500),
-    E('e3', '2026-10-24', 'Macau', 'transport', 'Turbojet', 'Jo', 1000, ['Jo', 'Sam']),
-    E('e4', '2026-11-01', 'Shanghai', '', 'Mystery', 'Alex', 333.33),
+    E('e1', '2026-07-17', 'Singapore', 'food', 'Noodles <for> "five" & co', 'Alex', 600),
+    E('e2', '2026-07-17', 'Singapore', 'stay', 'Hotel', 'Sam', 4500),
+    E('e3', '2026-07-24', 'Bangkok', 'transport', 'Train', 'Jo', 1000, ['Jo', 'Sam']),
+    E('e4', '2026-08-01', 'Shanghai', '', 'Mystery', 'Alex', 333.33),
   ],
-  settlements: [{ id: 's1', date: '2026-10-30', from: 'Jo', to: 'Sam', currency: 'AUD', amount_local: 50, amount_aud: 50, note: 'PayID' },
-                { id: 's2', date: '2026-10-31', from: 'Uncle', to: 'Alex', currency: 'MYR', amount_local: 60, amount_aud: 20, note: '' }],
+  settlements: [{ id: 's1', date: '2026-07-30', from: 'Jo', to: 'Sam', currency: 'AUD', amount_local: 50, amount_aud: 50, note: 'PayID' },
+                { id: 's2', date: '2026-07-31', from: 'Riley', to: 'Alex', currency: 'MYR', amount_local: 60, amount_aud: 20, note: '' }],
   shares, catLabel: c => ({ food: 'Food & drink', stay: 'Stay', transport: 'Transport' })[c] || 'Not set',
   splitLabel: s => s,
-  ledger: { pool: { Alex: 1234, Sam: -1234, Jo: 0 }, transfers: [{ from: 'Sam', to: 'Alex', cur: 'AUD', c: 1234 }, { from: 'Uncle', to: 'Alex', cur: 'MYR', c: 6000 }] },
+  ledger: { pool: { Alex: 1234, Sam: -1234, Jo: 0 }, transfers: [{ from: 'Sam', to: 'Alex', cur: 'AUD', c: 1234 }, { from: 'Riley', to: 'Alex', cur: 'MYR', c: 6000 }] },
 };
 
 const wb = exportWorkbook(SAMPLE);
@@ -77,7 +77,7 @@ t('xlsx bytes: a valid zip with every part', () => {
   assert.equal(String.fromCharCode(bytes[0], bytes[1]), 'PK');
   const text = new TextDecoder().decode(bytes);
   ['[Content_Types].xml', 'xl/workbook.xml', 'xl/styles.xml', 'xl/worksheets/sheet4.xml'].forEach(p => assert.ok(text.includes(p), p));
-  assert.ok(text.includes('Dim sum &lt;for&gt; &quot;five&quot; &amp; co'), 'text is escaped');
+  assert.ok(text.includes('Noodles &lt;for&gt; &quot;five&quot; &amp; co'), 'text is escaped');
   if (process.argv[2]) writeFileSync(process.argv[2], bytes);
 });
 
