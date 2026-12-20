@@ -16,6 +16,8 @@ screen, because it needs your own backend before it has anything to show.
 - **Currencies.** Any three-letter currency. Rates are fetched daily, and every
   expense keeps the rate it was saved with. You can override it per expense.
 - **Settle up.** Works out the fewest transfers that clear every balance.
+- **What makes up a balance.** Tap anyone's balance to see the transactions
+  still outstanding since they were last square, and their share of each.
 - **Recurring.** Expenses and transfers that repeat weekly, fortnightly,
   monthly, quarterly or yearly.
 - **Receipt scanning and plain-English entry** (optional). Photograph a bill or
@@ -223,6 +225,12 @@ first. They stay on those expenses, and their balance still shows.
 
 Deleting a project deletes its expenses, settlements and recurring rules.
 
+**Archive project** (in the project's settings) takes a finished project out of
+the switcher without deleting anything. It asks first, listing any debts still
+unsettled in it. Archived projects are listed under **Projects → Show
+archived**, where you can open one to look back at it or **Restore** it.
+Editing an archived project keeps it archived.
+
 ### Currencies and rates
 
 Rates read as *1 AUD = 5.23 HKD*, the way people say them. They come from
@@ -397,6 +405,14 @@ The app works out the fewest transfers that clear every balance by matching
 the largest debtor with the largest creditor, so a chain A→B→C collapses to
 A→C. For three or fewer people this is provably minimal. **Mark as settled**
 logs the payment.
+
+Tap a person's balance (or **Details** on the home card for your own) to see
+what it is made of. Each expense and settlement moves a balance by a fixed
+amount: what others owe on something they paid for (+), or their share of
+something someone else paid for (−). The list shows only the ones since that
+person's balance was last zero, with who paid, the total, the split and their
+share; the lines add up to the balance exactly. Earlier, already-settled
+transactions are one tap away. Tapping an expense opens it.
 
 ### Settling in another currency
 

@@ -339,6 +339,17 @@ body.nav-min .nav .fab{width:50px;height:50px}
 .toast-undo{float:right;margin-left:12px;font-weight:750;color:inherit;text-decoration:underline;text-underline-offset:3px}
 .toast{position:fixed;left:16px;right:16px;bottom:calc(var(--nav-h) + 12px);z-index:90;background:var(--text);color:var(--bg);padding:13px 15px;border-radius:26px;font-size:14px;font-weight:600;box-shadow:0 10px 30px -8px rgba(0,0,0,.5);opacity:0;visibility:hidden;transform:translateY(24px) scale(.96);transition:opacity .2s,transform .26s cubic-bezier(.2,.8,.25,1),visibility .26s}
 .toast.on{opacity:1;visibility:visible;transform:none}
+/* ---------- a person's outstanding transactions ---------- */
+.bal[data-who]{cursor:pointer}
+.bal[data-who] .amt::after{content:"›";margin-left:6px;opacity:.45;font-weight:600}
+.owe-head{text-align:center;padding:4px 0 12px}
+.owe-head .num{font-size:34px;font-weight:750;letter-spacing:-.03em;margin:2px 0 4px}
+.owe-head .num.pos{color:var(--pos)} .owe-head .num.neg{color:var(--neg)}
+.owe-head .sub{margin:0;font-size:13px;color:var(--muted)}
+.ex .eff{font-size:11.5px;color:var(--muted);text-align:right;margin-top:2px}
+.ex .r1.pos{color:var(--pos)} .ex .r1.neg{color:var(--neg)}
+.ex.earlier{opacity:.55}
+.owe-total{display:flex;justify-content:space-between;align-items:center;padding:12px 4px 4px;font-weight:700}
 /* ---------- confirm dialog: deleting needs a second, deliberate tap ---------- */
 .ask{position:fixed;inset:0;z-index:95;display:none;place-items:center;padding:24px}
 .ask.on{display:grid}
@@ -347,7 +358,7 @@ body.nav-min .nav .fab{width:50px;height:50px}
   animation:pop .22s var(--spring)}
 .ask h3{margin:0 0 6px;font-size:17px;font-weight:700}
 .ask .what{margin:10px 0 4px;padding:10px 12px;border-radius:14px;background:var(--surface-2);font-size:14px;text-align:left}
-.ask .what .sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+.ask .what .sub{font-size:12.5px;color:var(--muted);margin:2px 0 0;padding:0}
 .ask p{margin:8px 0 0;font-size:13.5px;color:var(--muted);line-height:1.4}
 .ask .row2{display:flex;gap:10px;margin-top:16px}
 .ask .row2 .btn{flex:1}
@@ -546,6 +557,15 @@ body.guest .owner-only{display:none !important}
 </nav>
 
 <!-- ============ ADD / EDIT EXPENSE SHEET ============ -->
+<div class="sheet" id="oweSheet">
+  <div class="scrim" data-close="oweSheet"></div>
+  <div class="panel">
+    <div class="grab"></div>
+    <div class="sheet-head"><h2 id="oweTitle">Outstanding</h2><button class="btn sm ghost" data-close="oweSheet">Close</button></div>
+    <div id="oweBody"></div>
+  </div>
+</div>
+
 <div class="sheet" id="exSheet">
   <div class="scrim" data-close="exSheet"></div>
   <div class="panel">
@@ -794,6 +814,7 @@ body.guest .owner-only{display:none !important}
     <div class="sheet-head"><h2>Projects</h2><button class="btn sm ghost" data-close="projSheet">Close</button></div>
     <div class="card" id="projList"></div>
     <button class="btn ghost full sm owner-only" id="newProj">+ New project</button>
+    <div id="projArchived"></div>
     <p class="sub">A project keeps its own expenses, balances and settle-up. Give one a date range
       and the app switches to it by itself while you're away.</p>
   </div>
@@ -846,6 +867,7 @@ body.guest .owner-only{display:none !important}
         </div>
       </div>
       <button class="btn primary full" id="peSave">Save project</button>
+      <button class="btn ghost full sm" id="peArchive" style="display:none">Archive project</button>
       <button class="btn danger full sm" id="peDelete" style="display:none">Delete project and everything in it</button>
     </div>
   </div>
@@ -1617,10 +1639,10 @@ function transfers(L){
   return pool.concat(pairs);
 }
 
-function balRow(n, v, cur, lbl, extra){
+function balRow(n, v, cur, lbl, extra, who){
   const cls = v > 0 ? 'pos' : v < 0 ? 'neg' : 'zero';
   const isMe = PREFS.me === n;
-  return `<div class="bal">
+  return `<div class="bal press" data-who="${esc(who || n)}">
     <div class="av"${isMe ? ' style="background:var(--accent);color:var(--accent-ink)"' : ''}>${esc(initials(n))}</div>
     <div class="grow"><div style="font-weight:650">${esc(n)}${isMe ? ' <span class="tag" style="margin-left:4px">you</span>' : ''}</div>
       <div style="font-size:12.5px;color:var(--muted)">${esc(lbl)}${extra ? ' · ' + esc(extra) : ''}</div></div>
@@ -1643,7 +1665,7 @@ function renderHome(){
     rows = mine.map(p => {
       const other = p.from === g.person ? p.to : p.from;
       const v = p.from === g.person ? -p.c : p.c;
-      return balRow(other, v, p.cur, v > 0 ? 'owes you' : 'you owe', p.cur);
+      return balRow(other, v, p.cur, v > 0 ? 'owes you' : 'you owe', p.cur, g.person);
     });
     if (L.pool[g.person]) rows.unshift(balRow(g.person, L.pool[g.person], BASE, label(L.pool[g.person]), 'AUD'));
     rows = rows.join('') || `<div class="empty">You're all square.</div>`;
@@ -1717,8 +1739,97 @@ function renderHero(L){
       ${num ? `<div class="num mono${num.length > 11 ? ' sm' : ''}" id="heroNum">${esc(num)}</div>` : '<div style="height:6px"></div>'}
       ${lines.map(l => `<div class="line">${esc(l)}</div>`).join('')}
       <div class="foot"><small>${esc(foot)}</small>
+        ${known && Object.keys(netsOf(me, L)).length ? `<button class="hbtn" data-who="${esc(me)}">Details</button>` : ''}
         ${tx.length ? '<button class="hbtn" data-go="settle">Settle up</button>' : ''}</div>
     </div>`;
+}
+
+/* ============================================================
+   What makes up someone's balance
+
+   Every expense and settlement in the project moves a person's balance by a
+   fixed amount: buildLedger run on that one item alone. Those amounts add up
+   to their balance exactly, in each currency they settle in. Walking them
+   oldest first, the last moment the running total was zero is when they were
+   last square; everything after it is what is still outstanding.
+   ============================================================ */
+function balanceItems(name){
+  const one = (exs, sts) => netsOf(name, buildLedger(exs, sts, pPeople(), settleCur, rateOf, sharesOf));
+  const list = pExpenses().map(ex => ({ kind: 'ex', x: ex, date: ex.date, eff: one([ex], []) }))
+    .concat(pSettlements().filter(st => st.status !== 'disputed')
+      .map(st => ({ kind: 'st', x: st, date: st.date, eff: one([], [st]) })))
+    .filter(it => Object.keys(it.eff).length);
+  list.sort((a, b) => String(a.date).localeCompare(String(b.date))
+    || String(a.x.created_at || '').localeCompare(String(b.x.created_at || ''))
+    || String(a.x.id).localeCompare(String(b.x.id)));
+  const run = {};
+  let square = 0;                     // items before this index are settled history
+  list.forEach((it, i) => {
+    Object.keys(it.eff).forEach(c => { run[c] = (run[c] || 0) + it.eff[c]; });
+    if (Object.keys(run).every(c => !run[c])) square = i + 1;
+  });
+  return { list, square, total: run };
+}
+
+let OWE = null;                       // { name, all }
+function openOwe(name){ OWE = { name, all: false }; renderOwe(); openSheet('oweSheet'); }
+function renderOwe(){
+  if (!OWE) return;
+  const n = OWE.name, me = linkPerson() || PREFS.me;
+  const you = n === me;
+  const whose = you ? 'your' : n + '’s';
+  const { list, square, total } = balanceItems(n);
+  const curs = Object.keys(total).filter(c => total[c]);
+  const main = curs.includes(settleCur(n)) ? settleCur(n) : (curs[0] || settleCur(n));
+  const v = total[main] || 0;
+  const head = v > 0 ? (you ? 'You’re owed' : n + ' is owed') : v < 0 ? (you ? 'You owe' : n + ' owes')
+             : (you ? 'You’re all square' : n + ' is all square');
+  const others = curs.filter(c => c !== main).map(c => (total[c] > 0 ? 'also owed ' : 'also owes ') + fmtCurC(Math.abs(total[c]), c));
+  const open = list.slice(square), done = list.slice(0, square);
+  const since = square ? `since ${you ? 'you were' : 'they were'} last square on ${shortDate(list[square - 1].date)}` : 'since the start';
+  const sub = open.length
+    ? `${open.length} transaction${open.length === 1 ? '' : 's'} ${since}` + (others.length ? ' · ' + others.join(', ') : '')
+    : (done.length ? 'Nothing outstanding.' : 'Nothing here involves ' + (you ? 'you' : n) + ' yet.');
+
+  const amt = eff => Object.keys(eff).map(c => {
+    const x = eff[c];
+    return `<div class="r1 mono ${x > 0 ? 'pos' : 'neg'}">${x > 0 ? '+' : '−'}${fmtCurC(Math.abs(x), c)}</div>`;
+  }).join('');
+  const row = (it, old) => {
+    const eff = it.eff, up = Object.values(eff).reduce((a, b) => a + b, 0) > 0;
+    if (it.kind === 'st'){
+      const st = it.x;
+      const cash = st.currency && st.currency !== BASE ? fmtCur(st.amount_local, st.currency) : fmtAud(st.amount_aud);
+      return `<div class="ex${old ? ' earlier' : ''}">
+        <div class="ic">${ic('check')}</div>
+        <div class="grow"><div class="t1 ellip">${esc(st.from)} paid ${esc(st.to)}</div>
+          <div class="t2 ellip">${esc([shortDate(st.date), 'settlement', st.status === 'pending' ? 'awaiting confirmation' : '', st.note].filter(Boolean).join(' · '))}</div></div>
+        <div>${amt(eff)}<div class="eff">${esc(cash)} paid</div></div></div>`;
+    }
+    const ex = it.x, share = sharesOf(ex)[n] || 0;
+    const paid = ex.currency && ex.currency !== BASE ? `${fmtCur(ex.amount_local, ex.currency)} (${fmtAud(ex.amount_aud)})` : fmtAud(ex.amount_aud);
+    const who = ex.paid_by === n ? (you ? 'You' : n) : ex.paid_by;
+    const meta = [shortDate(ex.date), `${who} paid ${paid}`, splitLabel(ex.split_type),
+      share ? `${whose} share ${fmtAudC(share)}` : `not in the split`].filter(Boolean).join(' · ');
+    return `<button class="ex press${old ? ' earlier' : ''}" data-ex="${esc(ex.id)}">
+      <div class="ic${ex.category && catOf(ex.category) ? ' cat' : ''}">${ex.category && catOf(ex.category) ? ic(catOf(ex.category).ico) : esc(cityIcon(ex.city) || dayBadge(ex.date))}</div>
+      <div class="grow"><div class="t1 ellip">${esc(ex.description || 'Expense')}</div><div class="t2">${esc(meta)}</div></div>
+      <div>${amt(eff)}<div class="eff">${up ? (you ? 'to get back' : 'owed to ' + esc(n)) : (you ? 'you owe' : esc(n) + ' owes')}</div></div></button>`;
+  };
+
+  $('#oweTitle').textContent = you ? 'What you owe and are owed' : n;
+  $('#oweBody').innerHTML = `
+    <div class="owe-head"><div style="font-weight:650">${esc(head)}</div>
+      ${v ? `<div class="num mono ${v > 0 ? 'pos' : 'neg'}">${fmtCurC(Math.abs(v), main)}</div>` : ''}
+      <p class="sub">${esc(sub)}</p></div>
+    ${open.length ? `<div class="card" id="oweList">${open.map(it => row(it, false)).join('')}
+      <div class="owe-total"><span>Outstanding</span><span>${amt(total)}</span></div></div>` : ''}
+    ${done.length ? (OWE.all
+      ? `<div class="sub" style="margin:14px 4px 6px">Already square before that</div><div class="card">${done.map(it => row(it, true)).join('')}</div>
+         <button class="btn ghost full sm" id="oweAll">Hide settled history</button>`
+      : `<button class="btn ghost full sm" id="oweAll">Show ${done.length} earlier, settled transaction${done.length === 1 ? '' : 's'}</button>`) : ''}
+    <p class="sub" style="margin-top:12px">+ is money coming back to ${you ? 'you' : esc(n)}, − is ${you ? 'your' : 'their'} share of what someone else paid.
+      Settle-up may route payments through someone else, so the total is what matters, not who each line is with.</p>`;
 }
 
 function byDateDesc(a,b){
@@ -3606,6 +3717,7 @@ function renderAll(){ document.body.classList.toggle('guest', !!GUEST()); render
   if ($('#s-history').classList.contains('on')) renderHistory();
   if ($('#s-settle').classList.contains('on'))  renderSettle();
   if ($('#s-more').classList.contains('on'))    renderMore();
+  if ($('#oweSheet').classList.contains('on'))  renderOwe();
 }
 
 /* ============================================================
@@ -4894,6 +5006,13 @@ $('#exRate').addEventListener('blur', () => {
 });
 $('#exSave').addEventListener('click', saveExpense);
 $('#exDelete').addEventListener('click', deleteExpense);
+$('#peArchive').addEventListener('click', toggleArchive);
+document.addEventListener('click', e => {
+  const w = e.target.closest('[data-who]');
+  if (w){ openOwe(w.dataset.who); return; }
+  if (e.target.closest('#oweAll')){ OWE.all = !OWE.all; renderOwe(); return; }
+  if (e.target.closest('#projArchToggle')){ PROJ_ARCH_OPEN = !PROJ_ARCH_OPEN; renderProjectList(); }
+});
 $('#rateSave').addEventListener('click', saveRate);
 $('#rateRemove').addEventListener('click', () => removeCurrency(rateCur));
 $('#addCurBtn').addEventListener('click', openAddCurrency);
@@ -5453,7 +5572,42 @@ function renderProjectHeader(){
   if (cur.length > 1) bits.push(cur.join('/'));
   const n = pPeople().length;
   bits.push(n + (n === 1 ? ' person' : ' people'));
+  if (p.archived) bits.unshift('Archived');
   $('#projMeta').textContent = bits.join(' · ');
+}
+
+/** Hide a project from the switcher (or bring it back). Nothing in it changes. */
+async function toggleArchive(){
+  if (!PE || !PE.id) return;
+  const p = projectById(PE.id);
+  if (!p) return;
+  if (!p.archived){
+    const was = PREFS.pid; PREFS.pid = p.id;           // read its balances, not the open project's
+    const L = ledger(), owed = transfers(L);
+    PREFS.pid = was;
+    const ok = await askConfirm({
+      title: `Archive "${p.name}"?`,
+      what: owed.length
+        ? `<div style="font-weight:620">Not settled yet</div>` + owed.slice(0, 4).map(t =>
+            `<div class="sub">${esc(t.from)} → ${esc(t.to)} · <span class="mono">${esc(fmtCurC(t.c, t.cur))}</span></div>`).join('')
+          + (owed.length > 4 ? `<div class="sub">and ${owed.length - 4} more</div>` : '')
+        : '',
+      body: 'It leaves the project list. Its expenses and balances are kept, and you can restore it any time from Projects → Archived.',
+      ok: 'Archive'
+    });
+    if (!ok) return;
+  }
+  const rec = Object.assign({}, p, { archived: !p.archived });
+  S.projects = S.projects.map(x => x.id === rec.id ? rec : x);
+  enqueue('updateProject', rec);
+  if (rec.archived && PREFS.pid === rec.id){
+    const next = projectForDate(today()) || openEndedProject() || projects()[0];
+    if (next) setActiveProject(next.id);
+  }
+  if (!rec.archived) setActiveProject(rec.id);
+  PE = null;
+  persist(); renderAll(); closeSheet('projEdit');
+  toast(rec.archived ? 'Archived' : 'Restored', rec.archived ? () => { PE = { id: rec.id }; toggleArchive(); } : null);
 }
 
 function renderProjectList(){
@@ -5471,7 +5625,20 @@ function renderProjectList(){
       <button class="iconbtn owner-only" data-pedit="${esc(p.id)}" title="Edit">✎</button>
     </div>`;
   }).join('') || `<div class="empty">No projects yet.</div>`;
+
+  const old = (S.projects || []).filter(p => p.archived);
+  $('#projArchived').innerHTML = !old.length ? '' : `
+    <button class="btn ghost full sm" id="projArchToggle" style="margin-top:14px">${PROJ_ARCH_OPEN ? 'Hide' : 'Show'} archived (${old.length})</button>
+    ${PROJ_ARCH_OPEN ? `<div class="card">${old.map(p => {
+      const n = (S.expenses || []).filter(e => (e.project_id || '') === p.id).length;
+      return `<div class="bal press" data-proj="${esc(p.id)}" style="cursor:pointer">
+        <div class="av" style="opacity:.6">${esc(initials(p.name))}</div>
+        <div class="grow"><div style="font-weight:650">${esc(p.name)}</div>
+          <div style="font-size:12.5px;color:var(--muted)">${esc(projectDates(p))} · ${n} expense${n === 1 ? '' : 's'}</div></div>
+        <button class="btn sm ghost owner-only" data-pedit="${esc(p.id)}">Restore</button>
+      </div>`; }).join('')}</div>` : ''}`;
 }
+let PROJ_ARCH_OPEN = false;
 
 let PE = null;   // the project being edited
 
@@ -5491,6 +5658,10 @@ function openProjectEditor(id){
   $('#peNewPerson').value = '';
   $('#peTitle').textContent = p ? 'Edit project' : 'New project';
   $('#peDelete').style.display = p && projects().length > 1 ? '' : 'none';
+  // Archiving hides a project from the switcher; it needs another one to fall back to.
+  $('#peArchive').style.display = p && (p.archived || projects().length > 1) ? '' : 'none';
+  $('#peArchive').textContent = p && p.archived ? 'Restore project' : 'Archive project';
+  if (p && p.archived) $('#peDelete').style.display = '';
   renderProjectEditor();
   closeSheet('projSheet');
   openSheet('projEdit');
@@ -5592,7 +5763,7 @@ function saveProject(){
   PE.members = members;
 
   const rec = { id:PE.id, name:PE.name, start_date:PE.start_date, end_date:PE.end_date,
-                currencies:PE.currencies, cities:PE.cities, members:PE.members, archived:false };
+                currencies:PE.currencies, cities:PE.cities, members:PE.members, archived:!!PE.archived };
 
   if (rec.id){
     S.projects = S.projects.map(x => x.id === rec.id ? rec : x);
