@@ -324,7 +324,9 @@ The PDF reader is part of the offline download (**More → Connection**, now abo
 ### Excel export and the Report tab
 
 **In the app:** History has a search box and one row of filter pills: person,
-category, place and dates. The download button at the top of History saves exactly what's filtered as an `.xlsx`
+category, place and dates. Picking a person shows what each expense does to
+their balance: green **+** is money owed back to them, red **−** is their share
+of what someone else paid. The totals add those up. The download button at the top of History saves exactly what's filtered as an `.xlsx`
 file. On an iPhone it opens the share sheet, so you can Save to Files, Mail or
 AirDrop it. It's built on the phone, so it works offline. The workbook has four sheets:
 
