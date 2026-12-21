@@ -70,7 +70,7 @@ await t('History: search and filter pills narrow the list, Clear resets it', asy
   assert.match(await count(), /^2 · A\$108\.00$/);
   assert.equal(await A.locator('.fpill.on').count(), 1);
   await A.selectOption('[data-fsel="person"]', 'Jo');
-  assert.match(await count(), /^1 · A\$60\.00$/, 'Jo paid for the ferry and is not in the taxi');
+  assert.match(await count(), /^1 · \+A\$40\.00$/, 'Jo paid for the ferry (A$40 comes back to Jo) and is not in the taxi');
   await A.selectOption('[data-fsel="city"]', 'Singapore');
   assert.match(await count(), /^0 · /);
   await A.click('#fClear');

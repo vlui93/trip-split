@@ -1702,7 +1702,7 @@ function renderHome(){
   const all = pExpenses().slice().sort(byDateDesc);
   HOME_LIST = all.slice(0, HOME_MAX);
   $('#recent').innerHTML = HOME_LIST.length
-    ? monthGroups('home', HOME_LIST, exRow, g => g.length + ' · ' + fmtAudC(g.reduce((a,e) => a + cents(e.amount_aud), 0)))
+    ? monthGroups('home', HOME_LIST, ex => exRow(ex), g => g.length + ' · ' + fmtAudC(g.reduce((a,e) => a + cents(e.amount_aud), 0)))
       + (all.length > HOME_LIST.length ? `<button class="btn ghost full sm" data-go="history">See all ${all.length} in History</button>` : '')
     : `<div class="card"><div class="empty"><span class="big">${ic('receipt')}</span>No expenses yet.<br>Tap <b>+</b> to add the first one.</div></div>`;
   foldAllButton('home', HOME_LIST);
@@ -1837,20 +1837,37 @@ function byDateDesc(a,b){
   return String(b.date).localeCompare(String(a.date));
 }
 
-function exRow(ex){
+/** How one expense moves a person's balance, per currency in cents: + owed to them, − they owe. */
+function effOn(ex, n){ return netsOf(n, buildLedger([ex], [], pPeople(), settleCur, rateOf, sharesOf)); }
+/** '+A$15.00', '−A$30.00', or 'A$0.00' — several currencies joined. */
+function signedAmt(eff){
+  const cs = Object.keys(eff).filter(c => eff[c]);
+  return cs.length ? cs.map(c => (eff[c] > 0 ? '+' : '−') + fmtCurC(Math.abs(eff[c]), c)).join(' ') : fmtAudC(0);
+}
+function addEff(to, eff){ Object.keys(eff).forEach(c => { to[c] = (to[c] || 0) + eff[c]; }); return to; }
+
+/** An expense row. Given a person, it shows what the expense does to their balance. */
+function exRow(ex, who){
   const me = ex.currency !== 'AUD';
-  const meta = [shortDate(ex.date), ex.city, ex.paid_by + ' paid', splitLabel(ex.split_type)].filter(Boolean).join(' · ');
+  const total = me ? `${fmtCur(ex.amount_local, ex.currency)} (${fmtAud(ex.amount_aud)})` : fmtAud(ex.amount_aud);
+  const meta = [shortDate(ex.date), ex.city, ex.paid_by + ' paid' + (who ? ' ' + total : ''), splitLabel(ex.split_type)].filter(Boolean).join(' · ');
   return `<button class="ex press" data-ex="${esc(ex.id)}">
     <div class="ic${ex.category && catOf(ex.category) ? ' cat' : ''}">${ex.category && catOf(ex.category) ? ic(catOf(ex.category).ico) : esc(cityIcon(ex.city) || dayBadge(ex.date))}</div>
     <div class="grow">
       <div class="t1 ellip">${isOccurrence(ex.id) ? '<span style="color:var(--accent)">' + ic('repeat') + '</span> ' : ''}${esc(ex.description || 'Expense')}</div>
       <div class="t2 ellip">${esc(meta)}</div>
     </div>
-    <div>
+    ${who ? personSide(effOn(ex, who), who) : `<div>
       <div class="r1 mono">${me ? fmtCur(ex.amount_local, ex.currency) : fmtAud(ex.amount_aud)}</div>
       ${me ? `<div class="r2 mono">${fmtAud(ex.amount_aud)}</div>` : ``}
-    </div>
+    </div>`}
   </button>`;
+}
+function personSide(eff, who){
+  const you = who === (linkPerson() || PREFS.me);
+  const v = Object.values(eff).reduce((a, b) => a + b, 0);
+  const cap = v > 0 ? (you ? 'to get back' : 'owed to ' + who) : v < 0 ? (you ? 'you owe' : who + ' owes') : 'no change';
+  return `<div><div class="r1 mono ${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}">${esc(signedAmt(eff))}</div><div class="eff">${esc(cap)}</div></div>`;
 }
 function cityIcon(c){
   if (!c) return '';
@@ -1909,10 +1926,17 @@ function renderHistory(){
   const list = histFiltered().sort(byDateDesc);
 
   HIST_LIST = list;
-  const sum = list.reduce((a,e) => a + cents(e.amount_aud), 0);
-  $('#histCount').textContent = list.length + ' · ' + fmtAudC(sum);
+  // Filtered to a person: every amount is what it does to their balance, + owed to them, − they owe.
+  const who = HF.person && pPeople().includes(HF.person) ? HF.person : '';
+  const net = g => signedAmt(g.reduce((a, e) => addEff(a, effOn(e, who)), {}));
+  const sum = g => who ? net(g) : fmtAudC(g.reduce((a,e) => a + cents(e.amount_aud), 0));
+  const you = who && who === (linkPerson() || PREFS.me);
+  $('#histCount').textContent = list.length + ' · ' + sum(list);
   $('#histList').innerHTML = list.length
-    ? monthGroups('hist', list, exRow, g => g.length + ' · ' + fmtAudC(g.reduce((a,e) => a + cents(e.amount_aud), 0)))
+    ? (who ? `<p class="sub" id="histSign" style="margin:0 4px 10px"><b class="pos">+</b> is money owed back to ${you ? 'you' : esc(who)},
+        <b class="neg">−</b> is ${you ? 'your' : esc(who) + '’s'} share of what someone else paid. Settlements aren’t
+        included; tap ${you ? 'your' : 'their'} balance in Settle up for what’s outstanding.</p>` : '')
+      + monthGroups('hist', list, ex => exRow(ex, who), g => g.length + ' · ' + sum(g))
     : `<div class="card"><div class="empty"><span class="big">${ic('search')}</span>Nothing matches that filter.</div></div>`;
   foldAllButton('hist', list);
 }
