@@ -240,6 +240,10 @@ in the `ExchangeRates` tab for the day.
 
 - **Add a currency** in **More → + Add currency**. The rate is fetched as you
   add it, so a mistyped code is rejected straight away.
+- **Only the currencies in use are listed.** Settings shows AUD, the currencies
+  of your current (not archived) projects, any currency someone settles in, and
+  any used by an expense or settlement in a current project. The rest sit under
+  **Show other currencies**, so archiving a trip tidies its currencies away.
 - **Change the default** for one currency in Settings. It applies to new
   expenses until you clear it.
 - **Override one expense** by typing over `1 AUD = …` on the add or edit
@@ -417,8 +421,8 @@ transactions are one tap away. Tapping an expense opens it.
 ### Settling in another currency
 
 Everyone settles in AUD unless you pick another currency next to their name in
-**Settings → People** (or when inviting them). Say an aunt and uncle join part of
-the trip and settle in MYR:
+**Settings → People** (or when inviting them). Say two people join part of a
+trip and settle in MYR:
 
 - Everyone on AUD stays in one pool. Balances net against each other and
   settle-up simplifies them as before.
