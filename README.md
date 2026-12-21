@@ -418,7 +418,10 @@ amount: what others owe on something they paid for (+), or their share of
 something someone else paid for (−). The list shows only the ones since that
 person's balance was last zero, with who paid, the total, the split and their
 share; the lines add up to the balance exactly. Earlier, already-settled
-transactions are one tap away. Tapping an expense opens it.
+transactions are one tap away. Tapping an expense opens it. Two filters at the
+top narrow the list: start from **Since last settlement** (the person's latest
+payment in or out) instead of the last time they were square, and show only
+**What you owe** or **What you're owed**. The total then reads **Total shown**.
 
 ### Settling in another currency
 

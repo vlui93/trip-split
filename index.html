@@ -1771,8 +1771,12 @@ function balanceItems(name){
   return { list, square, total: run };
 }
 
-let OWE = null;                       // { name, all }
-function openOwe(name){ OWE = { name, all: false }; renderOwe(); openSheet('oweSheet'); }
+let OWE = null;                       // { name, all, from: ''|'settle', show: ''|'owe'|'owed' }
+function openOwe(name){
+  const keep = OWE && OWE.name === name ? OWE : {};
+  OWE = { name, all: false, from: keep.from || '', show: keep.show || '' };
+  renderOwe(); openSheet('oweSheet');
+}
 function renderOwe(){
   if (!OWE) return;
   const n = OWE.name, me = linkPerson() || PREFS.me;
@@ -1785,16 +1789,43 @@ function renderOwe(){
   const head = v > 0 ? (you ? 'You’re owed' : n + ' is owed') : v < 0 ? (you ? 'You owe' : n + ' owes')
              : (you ? 'You’re all square' : n + ' is all square');
   const others = curs.filter(c => c !== main).map(c => (total[c] > 0 ? 'also owed ' : 'also owes ') + fmtCurC(Math.abs(total[c]), c));
-  const open = list.slice(square), done = list.slice(0, square);
-  const since = square ? `since ${you ? 'you were' : 'they were'} last square on ${shortDate(list[square - 1].date)}` : 'since the start';
+  // Where the list starts: the last time they were square (default), or their latest settlement.
+  let lastSt = -1;
+  list.forEach((it, i) => { if (it.kind === 'st') lastSt = i; });
+  const bySettle = OWE.from === 'settle';
+  const start = bySettle ? lastSt + 1 : square;
+  const dir = it => Object.values(it.eff).reduce((a, b) => a + b, 0);
+  const keep = it => OWE.show === 'owe' ? dir(it) < 0 : OWE.show === 'owed' ? dir(it) > 0 : true;
+  const range = list.slice(start), open = range.filter(keep), done = bySettle ? [] : list.slice(0, square);
+  const filtered = bySettle || OWE.show;
+  const since = bySettle
+    ? (lastSt >= 0 ? `since ${you ? 'your' : 'their'} last settlement on ${shortDate(list[lastSt].date)}` : `since the start (no settlements yet)`)
+    : square ? `since ${you ? 'you were' : 'they were'} last square on ${shortDate(list[square - 1].date)}` : 'since the start';
+  const kind = OWE.show === 'owe' ? (you ? ' where you owe,' : ` where ${n} owes,`)
+             : OWE.show === 'owed' ? (you ? ' where you’re owed,' : ` where ${n} is owed,`) : '';
+  const none = OWE.show === 'owe' ? (you ? 'Nothing you owe' : `Nothing ${n} owes`)
+             : OWE.show === 'owed' ? (you ? 'Nothing owed to you' : `Nothing owed to ${n}`) : 'Nothing';
+  const count = k => `${k} transaction${k === 1 ? '' : 's'}`;
   const sub = open.length
-    ? `${open.length} transaction${open.length === 1 ? '' : 's'} ${since}` + (others.length ? ' · ' + others.join(', ') : '')
+    ? `${count(open.length)}${kind} ${since}` + (others.length ? ' · ' + others.join(', ') : '')
+    : filtered ? `${none} ${since}.`
     : (done.length ? 'Nothing outstanding.' : 'Nothing here involves ' + (you ? 'you' : n) + ' yet.');
+  const shownTotal = open.reduce((a, it) => addEff(a, it.eff), {});
+  const sel = (key, opts) => {
+    const cur = opts.find(o => o[0] === OWE[key]) || opts[0];
+    return `<label class="fpill ${OWE[key] ? 'on' : ''}"><span>${esc(cur[1])}</span>${ic('chevd')}
+      <select data-osel="${key}" aria-label="${esc(opts[0][1])}">${opts.map(o =>
+        `<option value="${o[0]}"${OWE[key] === o[0] ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}</select></label>`;
+  };
+  const pills = list.length ? `<div class="pills" id="owePills">
+      ${sel('from', [['', 'Since last square'], ['settle', 'Since last settlement']])}
+      ${sel('show', [['', 'Everything'], ['owe', you ? 'What you owe' : 'What ' + n + ' owes'], ['owed', you ? 'What you’re owed' : 'What ' + n + ' is owed']])}
+    </div>` : '';
 
   const amt = eff => Object.keys(eff).map(c => {
     const x = eff[c];
-    return `<div class="r1 mono ${x > 0 ? 'pos' : 'neg'}">${x > 0 ? '+' : '−'}${fmtCurC(Math.abs(x), c)}</div>`;
-  }).join('');
+    return `<div class="r1 mono ${x > 0 ? 'pos' : x < 0 ? 'neg' : ''}">${x > 0 ? '+' : x < 0 ? '−' : ''}${fmtCurC(Math.abs(x), c)}</div>`;
+  }).join('') || `<div class="r1 mono">${fmtAudC(0)}</div>`;
   const row = (it, old) => {
     const eff = it.eff, up = Object.values(eff).reduce((a, b) => a + b, 0) > 0;
     if (it.kind === 'st'){
@@ -1822,8 +1853,9 @@ function renderOwe(){
     <div class="owe-head"><div style="font-weight:650">${esc(head)}</div>
       ${v ? `<div class="num mono ${v > 0 ? 'pos' : 'neg'}">${fmtCurC(Math.abs(v), main)}</div>` : ''}
       <p class="sub">${esc(sub)}</p></div>
-    ${open.length ? `<div class="card" id="oweList">${open.map(it => row(it, false)).join('')}
-      <div class="owe-total"><span>Outstanding</span><span>${amt(total)}</span></div></div>` : ''}
+    ${pills}
+    ${open.length ? `<div class="card" id="oweList">${open.map(it => row(it, list.indexOf(it) < square)).join('')}
+      <div class="owe-total"><span>${filtered ? 'Total shown' : 'Outstanding'}</span><span>${amt(filtered ? shownTotal : total)}</span></div></div>` : ''}
     ${done.length ? (OWE.all
       ? `<div class="sub" style="margin:14px 4px 6px">Already square before that</div><div class="card">${done.map(it => row(it, true)).join('')}</div>
          <button class="btn ghost full sm" id="oweAll">Hide settled history</button>`
@@ -4906,6 +4938,7 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => {
   const el = e.target;
   if (el.dataset.fsel){ HF[el.dataset.fsel] = el.value; renderHistory(); return; }
+  if (el.dataset.osel && OWE){ OWE[el.dataset.osel] = el.value; OWE.all = false; renderOwe(); return; }
   if ((el.id === 'fFrom' || el.id === 'fTo') && HF[el.id === 'fFrom' ? 'from' : 'to'] !== el.value){
     HF[el.id === 'fFrom' ? 'from' : 'to'] = el.value;      // iOS date pickers report on change, not input
     if (HF.from && HF.to && HF.from > HF.to) HF[el.id === 'fFrom' ? 'to' : 'from'] = el.value;
