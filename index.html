@@ -1226,7 +1226,7 @@ function sharesOf(ex){
    Everyone settles in AUD unless given another currency (Settings → People).
    AUD people form one pool: their balances net against each other and
    settle-up chains debts through, as always. Anyone on another currency —
-   say an aunt and uncle in MYR — settles one-to-one instead: each debt
+   say two people in MYR — settles one-to-one instead: each debt
    involving them is worked out in their currency at the rate on the day of
    the expense (locked into the expense as split_detail.fx), and never netted
    against AUD debts. So adding them can't move what the AUD pool owes each
@@ -3645,8 +3645,26 @@ function involvedCount(name){
 
 /* ---------------- render: more ---------------- */
 
+/* Currencies worth showing in Settings: AUD, those of current (not archived)
+   projects, anyone's settle currency, and any an expense or settlement in a
+   current project was paid in. Archiving a trip tidies its currencies away. */
+function cursInUse(){
+  const live = projects(), ids = new Set(live.map(p => p.id));
+  const set = new Set([BASE]);
+  live.forEach(p => (p.currencies || []).forEach(c => set.add(c)));
+  Object.values(S.personCur || {}).forEach(c => c && set.add(c));
+  (S.expenses || []).concat(S.settlements || []).forEach(x => {
+    if (x.currency && ids.has(x.project_id || '')) set.add(x.currency);
+  });
+  return set;
+}
+let RATES_ALL = false;
+
 function renderMore(){
-  $('#ratesBox').innerHTML = CURS().map(c => {
+  const used = cursInUse(), all = CURS();
+  const other = all.filter(c => !used.has(c));
+  const shown = RATES_ALL ? all : all.filter(c => used.has(c));
+  $('#ratesBox').innerHTML = shown.map(c => {
     const m = rateMeta(c);
     const tag = c === 'AUD' ? '<span class="tag">base</span>'
       : m.missing ? '<span class="tag stale">no rate</span>'
@@ -3662,7 +3680,9 @@ function renderMore(){
         <div style="font-size:12.5px;color:var(--muted)">${esc(sub)}</div></div>
       ${tag}
     </div>`;
-  }).join('');
+  }).join('') + (other.length ? `<button class="linkbtn" id="ratesOther" style="margin-top:10px">${RATES_ALL
+      ? 'Hide currencies not in use'
+      : `Show other currencies (${other.length})`}</button>` : '');
 
   ensurePED();
   $('#peopleBox').innerHTML =
@@ -5011,6 +5031,7 @@ document.addEventListener('click', e => {
   const w = e.target.closest('[data-who]');
   if (w){ openOwe(w.dataset.who); return; }
   if (e.target.closest('#oweAll')){ OWE.all = !OWE.all; renderOwe(); return; }
+  if (e.target.closest('#ratesOther')){ RATES_ALL = !RATES_ALL; renderMore(); }
   if (e.target.closest('#projArchToggle')){ PROJ_ARCH_OPEN = !PROJ_ARCH_OPEN; renderProjectList(); }
 });
 $('#rateSave').addEventListener('click', saveRate);
