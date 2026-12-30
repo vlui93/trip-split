@@ -5,6 +5,7 @@
 <title>Trip Split</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="A local-first bill splitter for trips and shared households.">
+<meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f2f3f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b1020" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -33,8 +34,16 @@
   --safe-t:env(safe-area-inset-top,0px);
   --safe-b:env(safe-area-inset-bottom,0px);
   --nav-h:calc(90px + var(--safe-b));
-  /* Glass is for controls that float over content, never for the content itself. */
-  --glass:color-mix(in srgb,var(--surface) 64%,transparent);
+  color-scheme:light dark;
+  /* Glass is for controls that float over content, never for the content itself.
+     --gs is its strength, from More clear (0) to More tinted (1), as iOS 27's
+     Liquid Glass slider; Settings → Appearance sets it. The iOS 27 material
+     frosts harder than iOS 26's, so busy content behind a control stays out of
+     the way of its labels. */
+  --gs:.5;
+  --glass-base:color-mix(in srgb,var(--surface) 86%,var(--surface-2));
+  --glass:color-mix(in srgb,var(--glass-base) calc(46% + var(--gs) * 46%),transparent);
+  --glass-blur:blur(calc(18px + var(--gs) * 18px)) saturate(calc(150% + var(--gs) * 60%));
   --glass-rim:rgba(255,255,255,.75);
   --glass-edge:rgba(15,23,42,.09);
   --glass-shadow:0 10px 30px -12px rgba(15,23,42,.30),0 2px 6px -2px rgba(15,23,42,.10);
@@ -48,7 +57,7 @@
     --pos:#34d399; --pos-soft:#0f3b30;
     --neg:#fb7185; --neg-soft:#43162a;
     --warn:#fbbf24; --warn-soft:#3d2f10;
-    --glass:color-mix(in srgb,#1d2540 58%,transparent);
+    --glass-base:#1b2238;
     --glass-rim:rgba(255,255,255,.13);
     --glass-edge:rgba(0,0,0,.45);
     --glass-shadow:0 12px 32px -12px rgba(0,0,0,.7),0 2px 6px -2px rgba(0,0,0,.4);
@@ -56,14 +65,24 @@
 }
 .glass{
   background:var(--glass);
-  -webkit-backdrop-filter:blur(22px) saturate(190%);backdrop-filter:blur(22px) saturate(190%);
+  -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
   border:1px solid var(--glass-edge);
   box-shadow:inset 0 1px 0 var(--glass-rim),inset 0 0 0 .5px var(--glass-rim),var(--glass-shadow);
 }
-/* Reduce Transparency, or a browser without blur: solid, same shape. */
+/* Reduce Transparency, Increase Contrast, or a browser without blur: solid, same
+   shape. Like iOS, the glass slider has no effect while either is on. */
 @media (prefers-reduced-transparency:reduce){
   :root{--glass:var(--surface)}
-  .glass,.topbar.stuck,.sheet-head{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  .glass,.topbar.stuck,.sheet-head,.iconbtn{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+}
+@media (prefers-contrast:more){
+  :root{--glass:var(--surface);--glass-edge:rgba(15,23,42,.55);--line:#9aa3b2;--muted:#3f4a5c;--faint:#556070}
+  .glass,.topbar.stuck,.sheet-head,.iconbtn{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  .card,.chip,.btn.ghost,.fpill,.fsearch{border-color:var(--line)}
+  html .nav .tabs button.on{background:var(--accent);color:var(--accent-ink)}
+}
+@media (prefers-contrast:more) and (prefers-color-scheme:dark){
+  :root{--glass-edge:rgba(255,255,255,.5);--line:#5b678a;--muted:#c4cbe0;--faint:#a3acc6}
 }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   :root{--glass:var(--surface)}
@@ -108,7 +127,7 @@ button{border:0;background:none;cursor:pointer}
   display:flex;align-items:center;gap:10px;
   border-bottom:1px solid transparent;
 }
-.topbar.stuck{background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(190%);backdrop-filter:blur(22px) saturate(190%);
+.topbar.stuck{background:var(--glass);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
   border-bottom-color:var(--glass-edge);box-shadow:inset 0 -1px 0 var(--glass-rim)}
 .topbar h1{font-size:28px;flex:1;letter-spacing:-.02em;transition:font-size .2s}
 .topbar.stuck h1{font-size:19px}
@@ -140,6 +159,9 @@ svg.pchev{width:.62em;height:.62em;opacity:.5;margin-left:6px;stroke-width:2.6;v
 .hero .hbtn:active{transform:scale(.94)}
 .swatch{width:40px;height:40px;border-radius:50%;background:var(--sw-l);border:3px solid var(--surface);box-shadow:0 0 0 1px var(--line);transition:transform .18s var(--spring)}
 @media (prefers-color-scheme:dark){.swatch{background:var(--sw-d)}}
+.glassrow{display:flex;align-items:center;gap:12px}
+.glassrow span{font-size:12.5px;color:var(--muted);white-space:nowrap}
+input[type=range].glassslider{flex:1;min-width:0;height:28px;accent-color:var(--accent);background:transparent}
 .swatch.on{box-shadow:0 0 0 2.5px var(--text);transform:scale(1.06)}
 /* History's filters: a search field and one row of dropdown pills. */
 .fsearch{display:flex;align-items:center;gap:8px;min-height:46px;padding:0 14px;margin:12px 0 10px;border-radius:999px;
@@ -192,7 +214,7 @@ svg.pchev{width:.62em;height:.62em;opacity:.5;margin-left:6px;stroke-width:2.6;v
 .btn.sm:not(.full){white-space:nowrap}
 .btn[disabled]{opacity:.45;pointer-events:none}
 .iconbtn{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:18px;flex:none;
-  background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(190%);backdrop-filter:blur(22px) saturate(190%);
+  background:var(--glass);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
   border:1px solid var(--glass-edge);box-shadow:inset 0 1px 0 var(--glass-rim),0 2px 8px -4px rgba(15,23,42,.25);
   transition:transform .18s var(--spring)}
 .iconbtn:active{transform:scale(.9)}
@@ -289,7 +311,7 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
 .nav .tabs button{height:100%;border-radius:27px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
   color:var(--muted);font-size:10px;font-weight:650;letter-spacing:.01em;transition:color .16s,background .2s,font-size .2s}
 .nav button svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s var(--spring)}
-.nav .tabs button.on{color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,transparent)}
+.nav .tabs button.on{color:var(--accent);font-weight:750;background:color-mix(in srgb,var(--accent) 16%,color-mix(in srgb,var(--surface) 55%,transparent))}
 .nav .tabs button:active svg{transform:scale(.88)}
 .nav .fab{width:64px;height:64px;border-radius:50%;flex:none;pointer-events:auto;display:grid;place-items:center;
   color:var(--accent-ink);background:color-mix(in srgb,var(--accent) 86%,transparent);
@@ -327,7 +349,7 @@ body.nav-min .nav .fab{width:50px;height:50px}
 @keyframes up{from{transform:translateY(100%)}to{transform:none}}
 .grab{width:38px;height:4px;border-radius:99px;background:var(--line);margin:6px auto 10px}
 .sheet-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:6px 16px 12px;margin:0 -16px;
-  background:color-mix(in srgb,var(--bg) 72%,transparent);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%)}
+  background:color-mix(in srgb,var(--bg) calc(60% + var(--gs) * 32%),transparent);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)}
 .sheet-head h2{font-size:19px;flex:1}
 
 /* ---------- misc ---------- */
@@ -525,6 +547,15 @@ body.guest .owner-only{display:none !important}
     A full-access link is for the core group: everything, as on the main link, with each change recorded under that person's name.</p>
 
   <button class="btn ghost full sm" id="toActivity" style="margin-top:4px">Recent changes and deleted items</button>
+  </div>
+
+  <div class="section-label">Appearance</div>
+  <div class="card stack" id="appearBox">
+    <div><label class="fl" for="glassSlider">Glass</label>
+      <div class="glassrow"><span>More clear</span>
+        <input type="range" class="glassslider" id="glassSlider" min="0" max="100" step="1" aria-label="Glass, from more clear to more tinted">
+        <span>More tinted</span></div></div>
+    <div id="glassNote" style="font-size:12.5px;color:var(--muted)">How see-through the tab bar, buttons and sheets are, on this phone. The tab bar below shows it as you drag.</div>
   </div>
 
   <div class="section-label">Connection</div>
@@ -1038,6 +1069,21 @@ function accentIndex(p){
   let h = 0; for (const ch of String(p.id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return h % ACCENTS.length;
 }
+/** The glass strength, 0–100, kept on this phone. 50 is the default, as on iOS. */
+function glassLevel(){ const v = Number(PREFS.glass); return Number.isFinite(v) ? Math.min(100, Math.max(0, v)) : 50; }
+function applyGlass(){ document.documentElement.style.setProperty('--gs', String(glassLevel() / 100)); }
+function renderAppearance(){
+  const el = $('#glassSlider');
+  if (!el) return;
+  if (document.activeElement !== el) el.value = glassLevel();
+  // As on iOS, the slider does nothing while the phone asks for a solid look.
+  const solid = matchMedia('(prefers-reduced-transparency: reduce)').matches || matchMedia('(prefers-contrast: more)').matches;
+  el.disabled = solid;
+  $('#glassNote').textContent = solid
+    ? 'Your phone has Reduce Transparency or Increase Contrast on, so the glass is solid. Turn those off in Settings → Accessibility to adjust it here.'
+    : 'How see-through the tab bar, buttons and sheets are, on this phone. The tab bar below shows it as you drag.';
+}
+
 function applyAccent(){
   const [l, d] = ACCENTS[accentIndex(activeProject())];
   const st = document.documentElement.style;
@@ -3717,6 +3763,7 @@ function cursInUse(){
 let RATES_ALL = false;
 
 function renderMore(){
+  renderAppearance();
   const used = cursInUse(), all = CURS();
   const other = all.filter(c => !used.has(c));
   const shown = RATES_ALL ? all : all.filter(c => used.has(c));
@@ -4937,6 +4984,7 @@ document.addEventListener('click', e => {
 
 document.addEventListener('change', e => {
   const el = e.target;
+  if (el.id === 'glassSlider'){ PREFS.glass = Number(el.value); save(K_PREFS, PREFS); applyGlass(); return; }
   if (el.dataset.fsel){ HF[el.dataset.fsel] = el.value; renderHistory(); return; }
   if (el.dataset.osel && OWE){ OWE[el.dataset.osel] = el.value; OWE.all = false; renderOwe(); return; }
   if ((el.id === 'fFrom' || el.id === 'fTo') && HF[el.id === 'fFrom' ? 'from' : 'to'] !== el.value){
@@ -4955,6 +5003,7 @@ document.addEventListener('change', e => {
 });
 
 document.addEventListener('input', e => {
+  if (e.target.id === 'glassSlider'){ PREFS.glass = Number(e.target.value); applyGlass(); return; }   // live while dragging
   const el = e.target;
   if (el.id === 'exRate' && F){
     const v = Number(el.value.replace(/[^0-9.]/g,''));
@@ -5995,6 +6044,9 @@ function countUp(el, to, fmt){
 }
 
 /* ---------------- boot ---------------- */
+applyGlass();
+// The phone's accessibility settings can change while the app is open.
+['(prefers-reduced-transparency: reduce)', '(prefers-contrast: more)'].forEach(q => matchMedia(q).addEventListener('change', renderAppearance));
 autoPickProject();
 renderAll();
 // Opened from an invite link: connect this phone to it.

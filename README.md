@@ -194,8 +194,16 @@ never reach the phone or this repository.
 - **Colour.** Each project has its own accent colour; change it in the project's
   settings. It is kept on that phone only.
 - Glass (blur) is used for the controls that float over content, never for the
-  content. With *Reduce Transparency* on, or in a browser without blur, they are
-  solid. Pinch to zoom works everywhere.
+  content. It follows iOS 27's look: more frosted than before, so what scrolls
+  behind a control doesn't muddle its labels. **Settings → Appearance → Glass**
+  runs from *More clear* to *More tinted*, like the slider in iOS 27; it's kept
+  on each phone. A web app can't read the iPhone's own setting, so set both.
+- With *Reduce Transparency* or *Increase Contrast* on, or in a browser without
+  blur, the glass is solid and the slider is off. Increase Contrast also darkens
+  borders and secondary text, and fills the selected tab. Pinch to zoom works
+  everywhere.
+- The app declares its own light and dark looks, so Safari's *Adaptive Dark
+  Mode* (iOS 27.3) leaves it alone.
 
 ### Projects
 
