@@ -14,7 +14,7 @@ const P = await T.phone({});
 await P.evaluate(() => navigator.serviceWorker.ready);
 await P.reload(); await P.waitForSelector('#s-home.on');
 await P.waitForFunction(() => !!navigator.serviceWorker.controller);
-await P.waitForFunction(async () => !!(await (await caches.open('shell-v3')).match('index.html')));
+await P.waitForFunction(async () => !!(await (await caches.open('shell-v4')).match('index.html')));
 
 await t('with the site answering 404, the saved app opens with its data', async () => {
   T.siteDown(true);
@@ -24,7 +24,7 @@ await t('with the site answering 404, the saved app opens with its data', async 
 });
 
 await t('and the saved copy is not overwritten by the error page', async () => {
-  const cached = await P.evaluate(async () => (await (await caches.open('shell-v3')).match('index.html')).text());
+  const cached = await P.evaluate(async () => (await (await caches.open('shell-v4')).match('index.html')).text());
   assert.match(cached, /<title>Trip Split<\/title>/);
 });
 
