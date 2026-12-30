@@ -654,7 +654,7 @@ to one request per change.
 | `index.html` | The whole frontend: markup, styles and logic |
 | `Code.gs` | Apps Script backend |
 | `shared.js` | Categories, split labels and the share maths: loaded by the app and pushed to Apps Script next to `Code.gs` |
-| `tests/` | `node tests/<name>.test.mjs`: receipt parsing, the currency ledger, categories and the breakdown, the Excel export, the Report tab, statement import, invite access control, the change log, deleted items, settlement confirmation, and the needs-attention list (runs `Code.gs` against a fake Sheet in `fake-gas.mjs`) |
+| `tests/` | `node tests/<name>.test.mjs`: receipt parsing, the currency ledger, categories and the breakdown, the Excel export, the Report tab, statement import, invite access control, the change log, deleted items, settlement confirmation, the needs-attention list, one-request sync, and retiring the main link with the file the app and script share (runs `Code.gs` against a fake Sheet in `fake-gas.mjs`) |
 | `tests/e2e/` | Browser tests: phone-sized Chromium pages driving the real app against `Code.gs` on the fake Sheet. Needs Playwright (`npm install --no-save playwright`) |
 | `tools/run-tests.mjs` | `node tools/run-tests.mjs [unit\|e2e]` runs them all |
 | `.github/workflows/` | `test.yml` runs every test on each pull request; `deploy.yml` pushes `Code.gs` to Apps Script on merge |
