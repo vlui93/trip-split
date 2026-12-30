@@ -61,11 +61,13 @@ await t('History: search and filter pills narrow the list, Clear resets it', asy
   await A.click('nav [data-go="history"]');
   const count = () => A.textContent('#histCount');
   assert.match(await count(), /^13 · /);
+  await A.click('#searchBtn');
   await A.fill('#fSearch', 'coffee'); await A.dispatchEvent('#fSearch', 'input');
   assert.match(await count(), /^9 · A\$54\.00$/);
   await A.fill('#fSearch', 'bangkok 60'); await A.dispatchEvent('#fSearch', 'input');
   assert.match(await count(), /^1 · A\$60\.00$/);
   await A.fill('#fSearch', ''); await A.dispatchEvent('#fSearch', 'input');
+  await A.click('#searchClose'); await A.click('nav [data-go="history"]');
   await A.selectOption('[data-fsel="cat"]', 'transport');
   assert.match(await count(), /^2 · A\$108\.00$/);
   assert.equal(await A.locator('.fpill.on').count(), 1);

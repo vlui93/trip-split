@@ -190,7 +190,11 @@ never reach the phone or this repository.
   who paid, the split, category, date, place and repeat. Each line shows the
   current choice; tap it only to change it.
 - **The tab bar** floats over the content and tucks in as you scroll down. The
-  **+** sits beside it.
+  round **search** button and the **+** sit beside it.
+- **Search**, as in iOS 27, lives in the tab bar. Tapping it turns the bar into a
+  search field over History's list, filtering by what, where, who or how much as
+  you type. The tabs shrink to the one you came from: tap it to go back and keep
+  the search (it stays as a pill in History), or tap **×** to clear it.
 - **Colour.** Each project has its own accent colour; change it in the project's
   settings. It is kept on that phone only.
 - Glass (blur) is used for the controls that float over content, never for the
@@ -331,7 +335,7 @@ The PDF reader is part of the offline download (**More → Connection**, now abo
 
 ### Excel export and the Report tab
 
-**In the app:** History has a search box and one row of filter pills: person,
+**In the app:** History is searched from the tab bar and has one row of filter pills: person,
 category, place and dates. Picking a person shows what each expense does to
 their balance: green **+** is money owed back to them, red **−** is their share
 of what someone else paid. The totals add those up. The download button at the top of History saves exactly what's filtered as an `.xlsx`

@@ -325,6 +325,30 @@ body.setup .nav{display:none}
 body.nav-min .nav .tabs{height:50px}
 body.nav-min .nav .tabs button{font-size:0;gap:0}
 body.nav-min .nav .fab{width:50px;height:50px}
+/* Search, iOS 27 style: a round button at the end of the bar. Tapping it turns
+   the bar into a search field; the tabs shrink to the one you came from and the
+   + becomes a close button. */
+.nav .srch{width:64px;height:64px;border-radius:50%;flex:none;pointer-events:auto;display:grid;place-items:center;color:var(--text);
+  transition:transform .22s var(--spring),width .28s var(--spring),height .28s var(--spring)}
+.nav .srch:active{transform:scale(.9)}
+.nav .srch svg{width:24px;height:24px;stroke-width:2.1}
+body.nav-min .nav .srch{width:50px;height:50px}
+.nav .nsearch{display:none;flex:1;min-width:0;height:56px;border-radius:28px;padding:0 16px;align-items:center;gap:8px;pointer-events:auto;color:var(--muted)}
+.nav .nsearch input{flex:1;min-width:0;height:100%;padding:0;border:0;background:transparent;box-shadow:none !important;color:var(--text);font-size:16px;outline:0}
+.nav .nsearch input::-webkit-search-cancel-button{-webkit-appearance:none}
+.nav .nsearch svg{width:20px;height:20px;flex:none}
+.nav .sclose{display:none;width:56px;height:56px;border-radius:50%;flex:none;pointer-events:auto;place-items:center;color:var(--text)}
+.nav .sclose svg{width:22px;height:22px;stroke-width:2.2}
+body.searching .nav{bottom:max(calc(var(--safe-b) + 10px), calc(var(--kb, 0px) + 8px))}
+body.searching .nav .tabs{flex:none;width:56px;height:56px;padding:4px;grid-template-columns:1fr}
+body.searching .nav .tabs button{display:none}
+body.searching .nav .tabs button.from{display:flex;font-size:0;gap:0;color:var(--accent);background:none}
+body.searching .nav .srch,body.searching .nav .fab{display:none}
+body.searching .nav .nsearch{display:flex;animation:nsIn .28s var(--spring)}
+body.searching .nav .sclose{display:grid}
+body.searching #fQuery{display:none}
+@keyframes nsIn{from{opacity:0;transform:scaleX(.6)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){body.searching .nav .nsearch{animation:none}}
 
 /* ---------- sheet ---------- */
 .sheet{position:fixed;inset:0;z-index:60;display:none}
@@ -488,9 +512,7 @@ body.guest .owner-only{display:none !important}
     <div class="card" id="bdChart" style="margin-top:12px"></div>
   </div>
   <div id="listWrap">
-    <label class="fsearch"><i data-ic="search"></i>
-      <input id="fSearch" type="search" placeholder="Search what, where, who or how much" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Search expenses"></label>
-    <div class="pills" id="fPills"></div>
+    <div class="pills" id="fPills" style="margin-top:12px"></div>
     <div class="row" id="fDates" style="gap:8px;display:none;margin-bottom:12px">
       <input type="date" id="fFrom" class="grow" aria-label="From" style="min-width:0">
       <span style="color:var(--muted);font-size:14px">to</span>
@@ -583,8 +605,12 @@ body.guest .owner-only{display:none !important}
   <button data-go="more" aria-label="Settings">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14"/><path d="M5 16h14"/><circle cx="9.5" cy="8" r="2.2"/><circle cx="15" cy="16" r="2.2"/></svg>More</button>
   </div>
+  <button class="srch glass" id="searchBtn" aria-label="Search"><i data-ic="search"></i></button>
+  <label class="nsearch glass"><i data-ic="search"></i>
+    <input id="fSearch" type="search" enterkeyhint="search" placeholder="What, where, who or how much" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Search expenses"></label>
   <button class="fab glass" id="addBtn" aria-label="Add expense">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg></button>
+  <button class="sclose glass" id="searchClose" aria-label="Close search"><i data-ic="x"></i></button>
 </nav>
 
 <!-- ============ ADD / EDIT EXPENSE SHEET ============ -->
@@ -1599,6 +1625,7 @@ async function sync(opts){
 /* ---------------- shell ---------------- */
 
 function go(name){
+  endSearchMode();
   $$('.screen').forEach(s => s.classList.remove('on'));
   const el = $('#s-' + name);
   if (el) el.classList.add('on');
@@ -1612,6 +1639,33 @@ function go(name){
   if (name === 'history') renderHistory();
   if (name === 'settle')  renderSettle();
   if (name === 'more')    renderMore();
+}
+/* Search lives in the tab bar. Opening it shows History's list, filtered as you
+   type; the shrunk tab takes you back to where you were and keeps the search,
+   and the close button clears it. */
+let SEARCH_FROM = '';
+function openSearch(){
+  const cur = ($('.screen.on') || {}).id || '';
+  const from = SEARCH_FROM || (cur.replace(/^s-/, '') || 'home');
+  if (PREFS.histView !== 'list'){ PREFS.histView = 'list'; save(K_PREFS, PREFS); }
+  go('history');
+  SEARCH_FROM = from;
+  $$('.nav .tabs button').forEach(b => b.classList.toggle('from', b.dataset.go === from));
+  document.body.classList.remove('nav-min');
+  document.body.classList.add('searching');
+  const f = $('#fSearch'); f.value = HF.q || ''; f.focus();
+}
+function endSearchMode(){
+  if (!document.body.classList.contains('searching')) return;
+  document.body.classList.remove('searching');
+  SEARCH_FROM = '';
+  $('#fSearch').blur();
+}
+function closeSearch(){
+  const back = SEARCH_FROM || 'history';
+  HF.q = ''; $('#fSearch').value = '';
+  go(back);
+  if (back === 'history') renderHistory();
 }
 function openSheet(id){ $('#'+id).classList.add('on'); document.body.style.overflow='hidden'; }
 function closeSheet(id){ $('#'+id).classList.remove('on'); document.body.style.overflow=''; }
@@ -1992,6 +2046,7 @@ function renderHistory(){
   const active = HF.person || HF.cat || HF.city || dated || HF.q;
   $('#fPills').innerHTML =
       (active ? `<button class="fpill" id="fClear" aria-label="Clear filters">${ic('x')}<span>Clear</span></button>` : '')
+    + (HF.q ? `<button class="fpill on" id="fQuery" aria-label="Edit search">${ic('search')}<span>“${esc(HF.q)}”</span></button>` : '')
     + pick('person', 'Anyone', pPeople().map(n => [n, n]))
     + pick('cat', 'Any category', CATS.map(c => [c.id, c.label]).concat([['none', 'Not set']]))
     + (cities.length > 1 ? pick('city', 'Any place', cities.map(c => [c, c])) : '')
@@ -4933,6 +4988,7 @@ document.addEventListener('click', e => {
   if (fc){ HF.cat = fc.dataset.fcat; renderHistory(); return; }
   const sw = e.target.closest('[data-peaccent]');
   if (sw && PE){ PE.accent = Number(sw.dataset.peaccent); renderProjectEditor(); return; }
+  if (e.target.closest('#fQuery')){ openSearch(); return; }
   if (e.target.closest('#fClear')){ HF = { city:'', person:'', cat:'', from:'', to:'', q:'' }; HF_DATES = false; $('#fSearch').value = ''; renderHistory(); return; }
   if (e.target.closest('#fDatesBtn')){ HF_DATES = !($('#fDates').style.display !== 'none'); if (!HF_DATES) HF.from = HF.to = ''; renderHistory(); return; }
   if (e.target.closest('#toActivity')){ PREFS.histView = 'activity'; save(K_PREFS, PREFS); go('history'); return; }
@@ -5109,6 +5165,18 @@ function updateRemaining(){
 }
 
 $('#addBtn').addEventListener('click', openAdd);
+$('#searchBtn').addEventListener('click', openSearch);
+$('#searchClose').addEventListener('click', closeSearch);
+$('#fSearch').addEventListener('keydown', e => {
+  if (e.key === 'Enter'){ e.preventDefault(); e.target.blur(); }          // hide the keyboard, keep the results
+  else if (e.key === 'Escape'){ e.preventDefault(); closeSearch(); }
+});
+// The on-screen keyboard covers fixed elements on iOS: lift the search bar above it.
+if (window.visualViewport){
+  const kb = () => document.documentElement.style.setProperty('--kb',
+    Math.max(0, Math.round(window.innerHeight - visualViewport.height - visualViewport.offsetTop)) + 'px');
+  visualViewport.addEventListener('resize', kb); visualViewport.addEventListener('scroll', kb);
+}
 document.addEventListener('click', e => {
   if (e.target.id === 'syncRetry') retryFailed();
   if (e.target.id === 'syncDiscard') discardFailed();
@@ -5208,7 +5276,7 @@ window.addEventListener('scroll', () => {
   const tb = document.querySelector('.screen.on .topbar');
   if (tb) tb.classList.toggle('stuck', y > 6);
   // The tab bar tucks in on the way down and comes back on the way up.
-  if (y < 40) document.body.classList.remove('nav-min');
+  if (y < 40 || document.body.classList.contains('searching')) document.body.classList.remove('nav-min');
   else if (Math.abs(y - lastY) > 6) document.body.classList.toggle('nav-min', y > lastY);
   lastY = y;
 }, { passive: true });
