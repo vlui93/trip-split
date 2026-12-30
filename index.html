@@ -300,6 +300,20 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
 .bd-row .bar{grid-column:2/4;height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden}
 .bd-row .bar i{display:block;height:100%;border-radius:3px}
 .bd-row.dim{opacity:.45}
+.bd-items{margin:0 0 6px 22px}
+.bd-ex{border-top:1px solid var(--line)}
+.bd-ex summary{display:flex;align-items:center;gap:10px;padding:9px 0;cursor:pointer;list-style:none;min-width:0}
+.bd-ex summary::-webkit-details-marker{display:none}
+.bd-ex summary .grow{display:flex;flex-direction:column;min-width:0;flex:1}
+.bd-ex summary .t1{font-size:14px;font-weight:560}
+.bd-ex summary .t2{font-size:12px;color:var(--muted)}
+.bd-ex summary>svg{width:14px;height:14px;color:var(--muted);transition:transform .2s;flex:none}
+.bd-ex[open] summary>svg{transform:rotate(180deg)}
+.bd-split{padding:0 0 10px 10px;border-left:2px solid var(--line);margin-bottom:6px}
+.bd-split .split-line{font-size:13px}
+.bd-split .split-line.on b,.bd-split .split-line.on span{color:var(--text);font-weight:650}
+.bd-split i{font-style:normal;color:var(--muted);font-size:12px}
+.bd-split .link{color:var(--accent);font-weight:600;font-size:13px;padding:2px 0}
 .empty{text-align:center;color:var(--muted);padding:38px 18px;font-size:14.5px;line-height:1.5}
 .empty .big{display:block;font-size:34px;margin-bottom:8px;opacity:.4}
 
@@ -3085,16 +3099,37 @@ function breakdown(expenses, by, who, shares){
       return;
     }
     const c = who ? (shares(ex)[who] || 0) : Math.round((Number(ex.amount_aud) || 0) * 100);
-    let k;
-    if (by === 'category'){
-      k = ex.category;
-      if (!k){ k = guessCategory(ex.description) || 'other'; if (c > 0) guessed++; }
-    }
-    else if (by === 'place') k = ex.city || '';
-    else k = ex.paid_by;
-    add(k, c);
+    if (by === 'category' && !ex.category && c > 0) guessed++;
+    add(bdKey(ex, by), c);
   });
   return { rows: Object.keys(tot).map(key => ({ key, c: tot[key] })), guessed };
+}
+/** Which row of the breakdown one expense lands in (not used for 'person'). */
+function bdKey(ex, by){
+  if (by === 'category') return ex.category || guessCategory(ex.description) || 'other';
+  if (by === 'place') return ex.city || '';
+  return ex.paid_by;
+}
+
+/**
+ * The expenses behind one or more rows of a breakdown, counted the same way,
+ * so they add up to the row: [{ ex, c }], newest first.
+ *   keys: the rows wanted (several for the folded "Everything else" slice).
+ */
+function breakdownItems(expenses, by, who, shares, keys){
+  const want = new Set(keys);
+  const out = [];
+  expenses.forEach(ex => {
+    let c = 0;
+    if (by === 'person'){
+      const sh = shares(ex);
+      want.forEach(k => { c += sh[k] || 0; });
+    } else if (want.has(bdKey(ex, by))){
+      c = who ? (shares(ex)[who] || 0) : Math.round((Number(ex.amount_aud) || 0) * 100);
+    }
+    if (c > 0) out.push({ ex, c });
+  });
+  return out.sort((a, b) => String(b.ex.date || '').localeCompare(String(a.ex.date || '')) || b.c - a.c);
 }
 
 /**
@@ -3204,6 +3239,27 @@ function renderBreakdown(){
   }
 
   const sorted = rows.slice().sort((x, y) => y.c - x.c);
+  // The tapped row opens out into the expenses behind it; each one opens again to show its split.
+  const openKey = BD_HL === '__rest' ? (sorted.filter(r => folded.has(r.key)).pop() || {}).key : BD_HL;
+  const openKeys = BD_HL === '__rest' ? Array.from(folded) : [BD_HL];
+  const itemsHtml = () => {
+    const items = breakdownItems(list, bd.by, bd.by === 'person' ? '' : bd.who, sharesOf, openKeys);
+    return `<div class="bd-items">${items.map(({ ex, c }) => {
+      const sh = sharesOf(ex);
+      const whole = Math.round((Number(ex.amount_aud) || 0) * 100);
+      const guess = bd.by === 'category' && !ex.category;
+      const meta = [shortDate(ex.date), ex.paid_by + ' paid', c !== whole ? 'of ' + fmtAudC(whole) : '', guess ? 'category guessed' : ''].filter(Boolean).join(' · ');
+      return `<details class="bd-ex">
+        <summary><span class="grow"><span class="t1 ellip">${esc(ex.description || 'Expense')}</span><span class="t2 ellip">${esc(meta)}</span></span>
+          <span class="mono" style="font-weight:650">${esc(fmtAudC(c))}</span>${ic('chevd')}</summary>
+        <div class="bd-split">
+          ${pPeople().filter(p => sh[p] > 0).map(p => `<div class="split-line${(bd.by === 'person' ? openKeys.includes(p) : p === bd.who) ? ' on' : ''}"><span>${esc(p)}${p === ex.paid_by ? ' <i>paid</i>' : ''}</span><b class="mono">${esc(fmtAudC(sh[p]))}</b></div>`).join('')}
+          <div class="split-line"><span>${esc(splitLabel(ex.split_type))}${ex.currency && ex.currency !== 'AUD' ? ' · ' + esc(fmtCur(ex.amount_local, ex.currency)) : ''}</span>
+            <button class="link" data-ex="${esc(ex.id)}">Open</button></div>
+        </div>
+      </details>`;
+    }).join('')}</div>`;
+  };
   const what = bd.by === 'person' ? 'shares' : bd.who ? (bd.who === PREFS.me ? 'your share' : bd.who + '’s share') : 'everything spent';
   $('#bdChart').innerHTML = `${svg}
     <div style="font-size:12.5px;color:var(--muted);text-align:center;margin-bottom:6px">${esc(fmtAudC(total))} · ${esc(what)}${bd.when ? ' · ' + esc(monthName(bd.when)) : ''}</div>
@@ -3216,7 +3272,7 @@ function renderBreakdown(){
         <span style="font-weight:620">${bd.by === 'category' && catOf(r.key) ? ic(catOf(r.key).ico) + ' ' : ''}${esc(bdLabel(bd.by, r.key))}</span>
         <span class="mono" style="font-weight:650">${esc(fmtAudC(r.c))} <span style="color:var(--muted);font-weight:500">${pct < 1 ? '<1' : Math.round(pct)}%</span></span>
         <span class="bar"><i style="width:${Math.max(pct, 1).toFixed(1)}%;background:${col}"></i></span>
-      </button>`;
+      </button>${openKey && r.key === openKey ? itemsHtml() : ''}`;
     }).join('')}
     ${bd.by === 'category' && guessed ? `<div style="font-size:12.5px;color:var(--muted);margin-top:10px">${guessed} expense${guessed > 1 ? 's have' : ' has'}
       no category yet, so ${guessed > 1 ? 'they’re' : 'it’s'} counted by a guess from the description. Edit ${guessed > 1 ? 'them' : 'it'} to set one.</div>` : ''}`;

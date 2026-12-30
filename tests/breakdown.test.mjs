@@ -6,8 +6,8 @@ import assert from 'node:assert/strict';
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const shared = readFileSync(new URL('../shared.js', import.meta.url), 'utf8');
 const src = shared + '\n' + html.slice(html.indexOf('/* cats:start'), html.indexOf('/* cats:end */'));
-const { guessCategory, breakdown, slices, CATS } =
-  new Function(src + '; return { guessCategory, breakdown, slices, CATS };')();
+const { guessCategory, breakdown, breakdownItems, slices, CATS } =
+  new Function(src + '; return { guessCategory, breakdown, breakdownItems, slices, CATS };')();
 
 let n = 0;
 const t = (name, fn) => { fn(); n++; console.log('ok', name); };
@@ -67,6 +67,25 @@ t('slices keep a fixed order, and fold past six into one', () => {
   assert.equal(s.length, 6);
   assert.deepEqual(s.map(x => x.key), ['activities', 'shopping', 'groceries', 'bills', 'other', '__rest']);
   assert.equal(s[5].c, 100 + 200 + 300);
+});
+
+t('the expenses behind a row add up to it, guesses and shares included', () => {
+  const sum = items => items.reduce((a, x) => a + x.c, 0);
+  const descs = items => items.map(x => x.ex.description || x.ex.category);
+  for (const [by, who] of [['category', ''], ['category', 'Alex'], ['category', 'Jo'], ['place', ''], ['payer', 'Sam'], ['person', '']]){
+    for (const r of breakdown(exps, by, who, shares).rows)
+      assert.equal(sum(breakdownItems(exps, by, who, shares, [r.key])), r.c, `${by}/${who}/${r.key}`);
+  }
+  assert.deepEqual(descs(breakdownItems(exps, 'category', '', shares, ['food'])), ['food', 'Bakery run']);
+  assert.deepEqual(breakdownItems(exps, 'category', 'Alex', shares, ['food']).map(x => x.c), [5000]);   // Alex wasn't in the bakery run
+  assert.deepEqual(descs(breakdownItems(exps, 'category', '', shares, ['other'])), ['Mystery']);
+});
+
+t('the folded slice lists every row folded into it, newest first', () => {
+  const dated = exps.map((e, i) => Object.assign({}, e, { date: '2026-07-0' + (i + 1) }));
+  const items = breakdownItems(dated, 'category', '', shares, ['transport', 'other']);
+  assert.deepEqual(items.map(x => x.ex.date), ['2026-07-04', '2026-07-02']);
+  assert.equal(breakdownItems(dated, 'person', '', shares, ['Alex', 'Jo']).reduce((a, x) => a + x.c, 0), 7000 + 7000);
 });
 
 console.log(`\n${n} passed`);

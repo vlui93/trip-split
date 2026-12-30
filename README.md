@@ -297,7 +297,9 @@ percentages, in AUD. Choose:
 - **Counting:** everything spent, or one person's share ("My share" is what you personally consumed).
 - **Period:** all time, or a single month.
 
-Tap a slice or a row to pick it out. Expenses saved before categories existed
+Tap a slice or a row to pick it out. The row opens into the expenses behind it,
+newest first, counted the same way so they add up to the row. Tap one to see how
+it was split between people, and Open to go to the expense. Expenses saved before categories existed
 are counted by a guess from their description, and the breakdown says how many.
 Edit them to set one.
 
