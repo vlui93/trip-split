@@ -5,7 +5,7 @@ Local-first bill splitter for trips and shared households. Live at https://vlui9
 ## Where things are
 - `index.html` is the whole app. No build step.
 - `Code.gs` is the Google Apps Script backend that sits in front of the user's own Google Sheet.
-- `manifest.webmanifest`, `icon*` and `mkicon.py` cover the home-screen install.
+- `manifest.webmanifest`, `icon*` and `tools/mkicon.mjs` cover the home-screen install. `icon.svg` is the source; the PNGs are rendered from it.
 - `README.md` has features, architecture and setup.
 
 ## Rules
