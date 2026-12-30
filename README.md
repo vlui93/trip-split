@@ -529,6 +529,22 @@ characters; the numbers are what matters.
 
 The parser has its own tests: `node tests/parse-receipt.test.mjs`.
 
+### Getting a new app icon
+
+iOS keeps the icon it saved when the app was added, so after an icon change
+each phone has to remove the app and add it again.
+
+1. Open Trip Split from the home screen and tap sync. Wait until nothing is
+   waiting to sync: the home-screen app keeps its own copy of your data, and
+   iOS deletes that copy along with the icon.
+2. Press and hold the icon, then **Remove App → Delete from Home Screen**.
+3. Open the live app in Safari and pull down to reload it once.
+4. If Safari shows the Connect screen, open your invite link (or connect with
+   the URL and token) first.
+5. Tap **Share → Add to Home Screen → Add**.
+6. Open the new icon. If it asks to connect, tap **Copy my link** in Safari,
+   then **Paste my link** in the app.
+
 ## Design notes
 
 **Offline and blocked networks.** The UI never waits on the network, so adding
@@ -654,10 +670,12 @@ to one request per change.
   Changes made in the meantime are kept on the phone.
 - **"N changes couldn't sync."** The message under it gives the reason. **Try
   again** retries them; **Discard** drops them from that phone.
-- **The home-screen icon doesn't change.** iOS caches it by URL, and deleting
-  the home-screen item does not clear that cache. The icon filenames carry a
-  version for this reason: bump `VERSION` in `mkicon.py`, run it, then reload
-  the page in Safari before adding it again.
+- **The home-screen icon doesn't change.** iOS saves the icon when you add the
+  app and never updates it, so a new icon only shows once the app is removed
+  and added again (steps under *Getting a new app icon*). iOS also caches icons
+  by URL, which is why the filenames carry a version: after changing
+  `icon.svg`, bump `VERSION` in `tools/mkicon.mjs`, run it, and update the
+  filenames in `index.html`, `manifest.webmanifest` and `sw.js`.
 
 ## Files
 
@@ -666,9 +684,9 @@ to one request per change.
 | `index.html` | The whole frontend: markup, styles and logic |
 | `Code.gs` | Apps Script backend |
 | `shared.js` | Categories, split labels and the share maths: loaded by the app and pushed to Apps Script next to `Code.gs` |
-| `tests/` | `node tests/<name>.test.mjs`: receipt parsing, the currency ledger, categories and the breakdown, the Excel export, the Report tab, statement import, invite access control, the change log, deleted items, settlement confirmation, and the needs-attention list (runs `Code.gs` against a fake Sheet in `fake-gas.mjs`) |
+| `tests/` | `node tests/<name>.test.mjs`: receipt parsing, the currency ledger, categories and the breakdown, the Excel export, the Report tab, statement import, invite access control, the change log, deleted items, settlement confirmation, the needs-attention list, one-request sync, and retiring the main link with the file the app and script share (runs `Code.gs` against a fake Sheet in `fake-gas.mjs`) |
 | `tests/e2e/` | Browser tests: phone-sized Chromium pages driving the real app against `Code.gs` on the fake Sheet. Needs Playwright (`npm install --no-save playwright`) |
 | `tools/run-tests.mjs` | `node tools/run-tests.mjs [unit\|e2e]` runs them all |
 | `.github/workflows/` | `test.yml` runs every test on each pull request; `deploy.yml` pushes `Code.gs` to Apps Script on merge |
 | `manifest.webmanifest` | Web app manifest |
-| `icon-*-v2.png`, `mkicon.py`, `icon.svg` | Home-screen icons and the script that generates them |
+| `icon.svg`, `icon-*-v3.png`, `tools/mkicon.mjs` | The app icon, the PNGs made from it, and the script that renders them (`node tools/mkicon.mjs`, needs Playwright) |
